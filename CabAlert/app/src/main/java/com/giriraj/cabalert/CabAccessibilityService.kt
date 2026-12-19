@@ -14,7 +14,6 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
-import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 
@@ -53,11 +52,19 @@ class CabAccessibilityService : AccessibilityService() {
 
         val threshold = prefs.getInt(MainActivity.KEY_THRESHOLD, MainActivity.DEFAULT_THRESHOLD_MINUTES).coerceIn(1, 60)
         if (minutes <= threshold && !prefs.getBoolean(MainActivity.KEY_ALERT_SENT, false)) {
-            fireAlert(minutes)
-            recordAlert(prefs, minutes, now)
-            prefs.edit().putBoolean(MainActivity.KEY_ALERT_SENT, true)
-                .putLong(KEY_LAST_ALERT_AT, now)
-                .putString(MainActivity.KEY_MONITOR_STATE, "Approaching alert sent").apply()
+            if (fireAlert(minutes)) {
+                recordAlert(prefs, minutes, now)
+                prefs.edit().putBoolean(MainActivity.KEY_ALERT_SENT, true)
+                    .putLong(KEY_LAST_ALERT_AT, now)
+                    .putString(MainActivity.KEY_MONITOR_STATE, "Approaching notification delivered").apply()
+            } else {
+                // Do not mark an alert as sent when Android blocks notification delivery.
+                // A later accessibility event can retry after the employee enables notifications.
+                prefs.edit().putString(
+                    MainActivity.KEY_MONITOR_STATE,
+                    "ETA is within $threshold minutes · Notifications are disabled; alert not delivered"
+                ).apply()
+            }
         }
     }
 
@@ -93,7 +100,7 @@ class CabAccessibilityService : AccessibilityService() {
         return builder.toString()
     }
 
-    private fun fireAlert(minutesLeft: Int) {
+    private fun fireAlert(minutesLeft: Int): Boolean {
         val notificationManager = getSystemService(NotificationManager::class.java)
         val soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -107,10 +114,7 @@ class CabAccessibilityService : AccessibilityService() {
             notificationManager.createNotificationChannel(channel)
         }
 
-        if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) {
-            Toast.makeText(this, "Cab is arriving in about $minutesLeft minutes. Enable notifications for future alerts.", Toast.LENGTH_LONG).show()
-            return
-        }
+        if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) return false
 
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("Your cab is approaching")
@@ -121,7 +125,11 @@ class CabAccessibilityService : AccessibilityService() {
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setAutoCancel(true)
             .build()
-        notificationManager.notify(NOTIFICATION_ID, notification)
+        try {
+            notificationManager.notify(NOTIFICATION_ID, notification)
+        } catch (_: SecurityException) {
+            return false
+        }
 
         @Suppress("DEPRECATION")
         val vibrator = getSystemService(VIBRATOR_SERVICE) as? Vibrator
@@ -129,6 +137,7 @@ class CabAccessibilityService : AccessibilityService() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) it.vibrate(VibrationEffect.createOneShot(700, VibrationEffect.DEFAULT_AMPLITUDE))
             else it.vibrate(700)
         }
+        return true
     }
 
     override fun onInterrupt() {
