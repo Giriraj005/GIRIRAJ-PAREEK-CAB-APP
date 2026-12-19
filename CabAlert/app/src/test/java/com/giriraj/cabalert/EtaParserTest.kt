@@ -3,8 +3,13 @@ package com.giriraj.cabalert
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.ZoneId
+import java.time.Instant
 
 class EtaParserTest {
+    private val utc = ZoneId.of("UTC")
+    private fun at(value: String) = Instant.parse(value).toEpochMilli()
+
     @Test fun parsesCabArrivingPhrase() {
         assertEquals(5, EtaParser.findMinutes("Your cab is arriving in 5 minutes"))
     }
@@ -15,6 +20,30 @@ class EtaParserTest {
 
     @Test fun parsesAwayPhraseWithTransportContext() {
         assertEquals(5, EtaParser.findMinutes("Vehicle 5 minutes away"))
+    }
+
+    @Test fun parsesClockEtaInTwelveHourFormat() {
+        assertEquals(10, EtaParser.findMinutes("Cab ETA 8:30 AM", at("2026-12-20T08:20:00Z"), utc))
+    }
+
+    @Test fun parsesClockEtaInTwentyFourHourFormat() {
+        assertEquals(10, EtaParser.findMinutes("Pickup time: 08:30", at("2026-12-20T08:20:00Z"), utc))
+    }
+
+    @Test fun parsesAfternoonClockEta() {
+        assertEquals(20, EtaParser.findMinutes("Vehicle arrival 8:15 PM", at("2026-12-20T19:55:00Z"), utc))
+    }
+
+    @Test fun handlesMidnightRollover() {
+        assertEquals(10, EtaParser.findMinutes("Cab ETA 12:05 AM", at("2026-12-20T23:55:00Z"), utc))
+    }
+
+    @Test fun treatsRecentlyPassedArrivalTimeAsDueNow() {
+        assertEquals(0, EtaParser.findMinutes("Cab ETA 8:10 AM", at("2026-12-20T08:20:00Z"), utc))
+    }
+
+    @Test fun ignoresUnrelatedClockTime() {
+        assertNull(EtaParser.findMinutes("Your shift starts at 8:30 AM", at("2026-12-20T08:20:00Z"), utc))
     }
 
     @Test fun parsesGenericInPhraseOnlyWithArrivalContext() {
