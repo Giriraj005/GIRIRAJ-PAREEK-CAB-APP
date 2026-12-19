@@ -114,6 +114,9 @@ class MainActivity : AppCompatActivity() {
                     renderPage()
                 }
             }
+            item.isFocusable = true
+            item.isClickable = true
+            item.contentDescription = "$page tab"
             item.tag = "nav:$page"
             nav.addView(item, LinearLayout.LayoutParams(0, dp(52), 1f))
         }
@@ -250,6 +253,7 @@ class MainActivity : AppCompatActivity() {
                 setSingleLine(true)
                 setText(prefs.getInt(KEY_THRESHOLD, DEFAULT_THRESHOLD_MINUTES).toString())
                 hint = "Minutes (1–60)"
+                contentDescription = "First alert threshold in minutes"
             }
             addView(input, LinearLayout.LayoutParams(-1, dp(54)))
             addActionButton("Save threshold") {
@@ -350,6 +354,7 @@ class MainActivity : AppCompatActivity() {
             val item = bar.getChildAt(i) as? TextView ?: continue
             val page = (item.tag as? String)?.removePrefix("nav:") ?: continue
             val active = page == selectedPage
+            item.isSelected = active
             item.setTextColor(if (active) accentColor else secondaryTextColor)
             item.typeface = if (active) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
         }
