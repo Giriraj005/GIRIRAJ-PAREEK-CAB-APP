@@ -40,6 +40,6 @@ jobs:
         with:
           name: cab-alert-apks
           path: |
-            app/build/outputs/apk/debug/app-debug.apk
-            app/build/outputs/apk/release/app-release-unsigned.apk
+            CabAlert/app/build/outputs/apk/debug/app-debug.apk
+            CabAlert/app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
