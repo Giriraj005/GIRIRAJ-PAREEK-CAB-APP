@@ -348,7 +348,7 @@ class MainActivity : AppCompatActivity() {
             val item = bar.getChildAt(i) as? TextView ?: continue
             val page = (item.tag as? String)?.removePrefix("nav:") ?: continue
             val active = page == selectedPage
-            item.setTextColor(if (active) BLUE else MUTED)
+            item.setTextColor(if (active) accentColor else secondaryTextColor)
             item.typeface = if (active) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
         }
     }
