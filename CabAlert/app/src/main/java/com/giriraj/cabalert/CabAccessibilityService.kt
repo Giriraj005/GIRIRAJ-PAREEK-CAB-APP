@@ -139,6 +139,6 @@ class CabAccessibilityService : AccessibilityService() {
         private const val NOTIFICATION_ID = 1001
         private const val MAX_SCREEN_TEXT_LENGTH = 12000
         private const val KEY_LAST_ALERT_AT = "last_alert_at"
-        private val END_OF_TRIP_MARKERS = listOf("trip completed", "ride completed", "trip cancelled", "ride cancelled", "drop completed", "you have reached")
+        private val END_OF_TRIP_MARKERS = listOf("trip completed", "ride completed", "trip cancelled", "ride cancelled", "drop completed")
     }
 }
