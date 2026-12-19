@@ -203,7 +203,7 @@ class MainActivity : AppCompatActivity() {
                 val minutes = item.optInt("minutes", -1)
                 val timestamp = item.optLong("timestamp", 0L)
                 val time = if (timestamp > 0L) DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(timestamp)) else "Time unavailable"
-                addCard("CAB APPROACHING ALERT", "ETA at alert: ${minutes.coerceAtLeast(0)} min\\n$time")
+                addCard("CAB APPROACHING ALERT", "ETA at alert: ${minutes.coerceAtLeast(0)} min\n$time")
             }
         }
         pageBody.addActionButton("Reset alert state for next trip", secondary = true) {
