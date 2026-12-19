@@ -5,123 +5,52 @@
     android:layout_height="match_parent"
     android:background="@color/background_light"
     android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:text="CAB ALERT" android:textColor="@color/brand_primary" android:textSize="12sp" android:letterSpacing="0.18" android:textStyle="bold" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:text="Your ride, under watch." android:textColor="@color/text_primary" android:textSize="27sp" android:textStyle="bold" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:layout_marginBottom="20dp" android:text="Employee-side arrival alerts for Routematic." android:textColor="@color/text_secondary" android:textSize="14sp" />
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="20dp">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="Cab Alert"
-            android:textColor="@color/text_primary"
-            android:textSize="28sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="24dp"
-            android:text="Never miss your ride again"
-            android:textColor="@color/text_secondary"
-            android:textSize="14sp" />
-
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="2dp"
-            app:cardBackgroundColor="@color/surface_white"
-            android:layout_marginBottom="16dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="20dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Configuration"
-                    android:textColor="@color/text_primary"
-                    android:textSize="16sp"
-                    android:textStyle="bold"
-                    android:layout_marginBottom="16dp" />
-
-                <com.google.android.material.textfield.TextInputLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                    android:hint="Routematic package name">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/packageInput"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content" />
-                </com.google.android.material.textfield.TextInputLayout>
-
-                <com.google.android.material.textfield.TextInputLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                    android:hint="Alert threshold (minutes)">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/thresholdInput"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="number" />
-                </com.google.android.material.textfield.TextInputLayout>
-
+        <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="14dp" app:cardBackgroundColor="@color/surface_white" app:cardCornerRadius="20dp" app:cardElevation="1dp" app:strokeColor="#E4E3F0" app:strokeWidth="1dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="18dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="MONITORING STATUS" android:textColor="@color/text_secondary" android:textSize="11sp" android:textStyle="bold" android:letterSpacing="0.1" />
+                <TextView android:id="@+id/monitoringStatusText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="9dp" android:text="Checking setup…" android:textColor="@color/text_primary" android:textSize="20sp" android:textStyle="bold" />
+                <TextView android:id="@+id/monitoringDetailText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:text="Checking accessibility service" android:textColor="@color/text_secondary" android:textSize="13sp" />
+                <TextView android:id="@+id/routematicStatusText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:text="Checking Routematic Employee…" android:textColor="@color/text_primary" android:textSize="14sp" />
+                <TextView android:id="@+id/notificationStatusText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Checking notification permission…" android:textColor="@color/text_primary" android:textSize="14sp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/saveButton"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:layout_marginBottom="12dp"
-            android:text="Save Settings"
-            android:textAllCaps="false"
-            android:textSize="16sp"
-            app:cornerRadius="14dp"
-            app:backgroundTint="@color/brand_primary" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/openAccessibilityButton"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:text="Open Accessibility Settings"
-            android:textAllCaps="false"
-            android:textSize="16sp"
-            app:cornerRadius="14dp"
-            app:strokeColor="@color/brand_primary"
-            android:textColor="@color/brand_primary" />
-
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            app:cardCornerRadius="14dp"
-            app:cardBackgroundColor="@color/info_bg"
-            app:cardElevation="0dp">
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:padding="16dp"
-                android:text="After saving, enable 'Cab Alert' under Accessibility Settings. Keep it enabled and open Routematic during your ride — you'll get an alert automatically."
-                android:textColor="@color/text_secondary"
-                android:textSize="13sp"
-                android:lineSpacingExtra="2dp" />
+        <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="14dp" app:cardBackgroundColor="@color/surface_white" app:cardCornerRadius="20dp" app:cardElevation="1dp" app:strokeColor="#E4E3F0" app:strokeWidth="1dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="18dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="ARRIVAL ALERT" android:textColor="@color/text_secondary" android:textSize="11sp" android:textStyle="bold" android:letterSpacing="0.1" />
+                <TextView android:id="@+id/etaStatusText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="9dp" android:text="No ETA captured yet" android:textColor="@color/text_primary" android:textSize="18sp" android:textStyle="bold" />
+                <TextView android:id="@+id/engineStatusText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:text="Waiting for a Routematic trip screen" android:textColor="@color/text_secondary" android:textSize="13sp" />
+                <TextView android:id="@+id/alertStateText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="No approaching alert sent in this trip session" android:textColor="@color/brand_primary" android:textSize="13sp" android:textStyle="bold" />
+            </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="14dp" app:cardBackgroundColor="@color/surface_white" app:cardCornerRadius="20dp" app:cardElevation="1dp" app:strokeColor="#E4E3F0" app:strokeWidth="1dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="18dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="GPS PROXIMITY" android:textColor="@color/text_secondary" android:textSize="11sp" android:textStyle="bold" android:letterSpacing="0.1" />
+                <TextView android:id="@+id/gpsStatusText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Vehicle GPS source not connected" android:textColor="@color/text_primary" android:textSize="14sp" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:text="Your phone's location is not the cab's location. Distance alerts will activate only after a permitted, reliable vehicle-location source is verified." android:textColor="@color/text_secondary" android:textSize="12sp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="14dp" app:cardBackgroundColor="@color/surface_white" app:cardCornerRadius="20dp" app:cardElevation="1dp" app:strokeColor="#E4E3F0" app:strokeWidth="1dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="18dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="YOUR ALERT SETTINGS" android:textColor="@color/text_secondary" android:textSize="11sp" android:textStyle="bold" android:letterSpacing="0.1" />
+                <com.google.android.material.textfield.TextInputLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" style="@style/Widget.Material3.TextInputLayout.OutlinedBox" android:hint="First alert threshold (minutes)">
+                    <com.google.android.material.textfield.TextInputEditText android:id="@+id/thresholdInput" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:maxLength="2" />
+                </com.google.android.material.textfield.TextInputLayout>
+                <com.google.android.material.button.MaterialButton android:id="@+id/saveButton" android:layout_width="match_parent" android:layout_height="50dp" android:layout_marginTop="12dp" android:text="Save alert settings" android:textAllCaps="false" app:cornerRadius="13dp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.button.MaterialButton android:id="@+id/enableMonitoringButton" android:layout_width="match_parent" android:layout_height="52dp" android:text="Enable monitoring" android:textAllCaps="false" app:cornerRadius="14dp" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/openRoutematicButton" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="9dp" android:text="Open Routematic Employee" android:textAllCaps="false" app:cornerRadius="14dp" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/refreshButton" style="@style/Widget.Material3.Button.TextButton" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="4dp" android:text="Refresh status" android:textAllCaps="false" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/resetTripButton" style="@style/Widget.Material3.Button.TextButton" android:layout_width="match_parent" android:layout_height="48dp" android:text="Reset alert for next trip" android:textAllCaps="false" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:layout_marginBottom="22dp" android:gravity="center" android:text="Cab Alert is an independent companion. It does not replace Routematic or perform booking, check-in, checkout or emergency actions." android:textColor="@color/text_secondary" android:textSize="11sp" />
     </LinearLayout>
 </ScrollView>
