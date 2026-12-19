@@ -4,6 +4,9 @@ import android.accessibilityservice.AccessibilityService
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.content.SharedPreferences
+import org.json.JSONArray
+import org.json.JSONObject
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Build
@@ -49,10 +52,26 @@ class CabAccessibilityService : AccessibilityService() {
         val threshold = prefs.getInt(MainActivity.KEY_THRESHOLD, MainActivity.DEFAULT_THRESHOLD_MINUTES).coerceIn(1, 60)
         if (minutes <= threshold && !prefs.getBoolean(MainActivity.KEY_ALERT_SENT, false)) {
             fireAlert(minutes)
+            recordAlert(prefs, minutes, now)
             prefs.edit().putBoolean(MainActivity.KEY_ALERT_SENT, true)
                 .putLong(KEY_LAST_ALERT_AT, now)
                 .putString(MainActivity.KEY_MONITOR_STATE, "Approaching alert sent").apply()
         }
+    }
+
+    private fun recordAlert(prefs: SharedPreferences, minutes: Int, timestamp: Long) {
+        val previous = try {
+            JSONArray(prefs.getString(MainActivity.KEY_ALERT_HISTORY, "[]") ?: "[]")
+        } catch (_: Exception) {
+            JSONArray()
+        }
+        val updated = JSONArray()
+        updated.put(JSONObject().put("minutes", minutes).put("timestamp", timestamp))
+        for (index in 0 until minOf(previous.length(), 19)) {
+            val item = previous.optJSONObject(index) ?: continue
+            updated.put(item)
+        }
+        prefs.edit().putString(MainActivity.KEY_ALERT_HISTORY, updated.toString()).apply()
     }
 
     private fun collectText(node: AccessibilityNodeInfo, builder: StringBuilder = StringBuilder()): String {
