@@ -58,3 +58,5 @@ Cab Alert is an employee-side Android companion for the Routematic Employee app 
 - Updated the light-theme muted text from `#718096` to `#5F6B7A`; measured contrast is approximately 5.01:1 on the light canvas and 5.43:1 on white cards.
 - Darkened the light-theme accent blue to `#2852D6`; measured contrast is approximately 5.63:1 on the pale-blue surface and 6.43:1 on white.
 - These are source-token calculations, not a full assistive-technology or physical-device accessibility audit.
+
+- Quick-access dashboard rows now respond to Enter and Space as well as pointer activation.
