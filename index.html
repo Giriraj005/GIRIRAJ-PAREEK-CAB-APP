@@ -78,7 +78,33 @@ function go(name){document.querySelectorAll(".page").forEach(p=>p.classList.togg
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.page)));
 function toast(msg){const t=$("toast");t.textContent=msg;t.style.display="block";clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.style.display="none",3200)}
 function simulate(){if(eta>0)eta=Math.max(0,eta-2);localStorage.setItem("cabAlertDemoEta",String(eta));$("heroEta").textContent=eta+" min";if(eta<=threshold&&!alreadyAlerted){alreadyAlerted=true;const item={title:"Cab approaching soon",detail:"Demo ETA reached "+eta+" minutes. First alert threshold: "+threshold+" minutes.",time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"})};alerts.unshift(item);localStorage.setItem("cabAlertDemoAlerts",JSON.stringify(alerts.slice(0,20)));localStorage.setItem("cabAlertDemoSent","true");renderAlerts();toast("Demo alert: cab approaching in "+eta+" minutes.");}else if(eta>threshold){toast("Demo ETA updated to "+eta+" minutes.");}else{toast("Demo alert already sent for this trip.");}}
-function renderAlerts(){$("alertCount").textContent=alerts.length;$("alertBadge").textContent=alerts.length+" alerts";$("alertList").innerHTML=alerts.length?'<div class="list">'+alerts.map(a=>'<div class="listrow"><div class="listicon">🔔</div><div class="listtext"><b>'+a.title+'</b><small>'+a.detail+'</small></div><span class="muted" style="font-size:11px">'+a.time+'</span></div>').join("")+'</div>':'<div class="empty">No alerts yet. Use “Simulate ETA alert” on Overview to test the 5-minute alert experience.</div>';}
+function renderAlerts(){
+  $("alertCount").textContent=alerts.length;
+  $("alertBadge").textContent=alerts.length+" alerts";
+  const container=$("alertList");
+  container.replaceChildren();
+  if(!alerts.length){
+    const empty=document.createElement("div");
+    empty.className="empty";
+    empty.textContent="No alerts yet. Use “Simulate ETA alert” on Overview to test the 5-minute alert experience.";
+    container.append(empty);
+    return;
+  }
+  const list=document.createElement("div");
+  list.className="list";
+  alerts.forEach(entry=>{
+    const item=entry&&typeof entry==="object"?entry:{};
+    const row=document.createElement("div"); row.className="listrow";
+    const icon=document.createElement("div"); icon.className="listicon"; icon.textContent="🔔";
+    const text=document.createElement("div"); text.className="listtext";
+    const title=document.createElement("b"); title.textContent=String(item.title??"Cab alert");
+    const detail=document.createElement("small"); detail.textContent=String(item.detail??"");
+    text.append(title,detail);
+    const time=document.createElement("span"); time.className="muted"; time.style.fontSize="11px"; time.textContent=String(item.time??"");
+    row.append(icon,text,time); list.append(row);
+  });
+  container.append(list);
+}
 function clearAlerts(){alerts=[];alreadyAlerted=false;eta=8;localStorage.removeItem("cabAlertDemoAlerts");localStorage.removeItem("cabAlertDemoSent");localStorage.setItem("cabAlertDemoEta","8");$("heroEta").textContent="8 min";renderAlerts();toast("Demo alert history cleared.");}
 function saveSettings(){const v=Number($("threshold").value);if(!Number.isInteger(v)||v<1||v>60){toast("Choose a threshold between 1 and 60 minutes.");return;}threshold=v;localStorage.setItem("cabAlertDemoThreshold",String(v));$("heroThreshold").textContent=v+" min";$("alertRule").textContent=v+" min";alreadyAlerted=false;toast("Preview preferences saved for this session.");}
 function toggleSwitch(el){el.classList.toggle("on");el.setAttribute("aria-pressed",el.classList.contains("on")?"true":"false");toast("Preview sound setting updated.");}
