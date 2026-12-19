@@ -4,6 +4,8 @@
 Cab Alert is an employee-side Android companion for the Routematic Employee app (`com.routematic.employee`). It detects visible arrival ETA text and issues a local notification. It does not replace Routematic.
 
 ## Current implementation in this branch
+- Native Android app navigation: Overview, My Trips, Roster, Alert Centre, and Preferences.
+- Trips and roster screens explicitly show unavailable states until an authorized data source is connected; no sample trip or fake vehicle data is presented as live.
 - Android dashboard showing accessibility-monitoring status, Routematic installation status, notification permission, last captured ETA, and alert state.
 - Configurable first-alert threshold; default is 5 minutes.
 - Accessibility-based ETA parsing for common arrival/ETA phrases.
