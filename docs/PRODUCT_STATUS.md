@@ -60,3 +60,5 @@ Cab Alert is an employee-side Android companion for the Routematic Employee app 
 - These are source-token calculations, not a full assistive-technology or physical-device accessibility audit.
 
 - Quick-access dashboard rows now respond to Enter and Space as well as pointer activation.
+
+- Tightened clock-time matching so a generic scheduled pickup time is not mistaken for an arrival ETA; explicit ETA/arrival wording is required, with regression tests for unrelated shift times and pickup schedules.
