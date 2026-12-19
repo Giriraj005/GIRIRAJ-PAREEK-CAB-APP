@@ -11,6 +11,7 @@ Cab Alert is an employee-side Android companion for the Routematic Employee app 
 - Accessibility-based ETA parsing for common arrival/ETA phrases.
 - Persistent one-alert-per-trip-session flag so screen refreshes and service restarts do not repeatedly notify.
 - Local rolling history of the latest 20 approaching alerts, displayed in Alert Centre.
+- Overview and Alert Centre show an ETA freshness warning when the last visible ETA is older than 120 seconds.
 - Automatic alert-state reset on explicit trip completion/cancellation phrases, plus a manual reset control.
 - Local-only processing of accessibility screen text; no screen text is uploaded.
 - Explicit GPS status explaining that vehicle coordinates are not yet connected.
