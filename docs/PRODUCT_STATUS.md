@@ -15,7 +15,7 @@ Cab Alert is an employee-side Android companion for the Routematic Employee app 
 - Explicit GPS status explaining that vehicle coordinates are not yet connected.
 
 ## Not yet implemented or verified
-- Vehicle GPS proximity: requires a documented, authorized vehicle-location source and the employee's actual pickup coordinates. The employee phone's own GPS is not a substitute for cab GPS.
+- Vehicle GPS: a pure proximity evaluator is implemented and unit-tested for Haversine distance, stale timestamps, poor accuracy, invalid coordinates and future timestamps. It is NOT connected to a live source. Its 500 m radius, 120-second freshness limit and 100 m accuracy ceiling are provisional defaults pending the authorized feed's real update cadence and user-approved tuning. It still requires a documented, authorized vehicle-location source and the employee's actual pickup coordinates. The employee phone's own GPS is not a substitute for cab GPS.
 - Server/API integration: supplied endpoint paths are references only; base URL, authentication contract, parameters, schema, rate limits, and permitted use are not verified.
 - Reliable trip identity: the current UI parser cannot guarantee a stable trip ID. The manual reset is available until a legitimate trip identifier or reliable end-of-trip signal is confirmed.
 - Multiple pickup stops, route-aware alert stages, and a complete alert history.
