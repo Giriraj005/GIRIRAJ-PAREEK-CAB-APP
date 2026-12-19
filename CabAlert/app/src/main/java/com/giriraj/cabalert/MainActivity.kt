@@ -75,7 +75,7 @@ class MainActivity : AppCompatActivity() {
         header.addView(subtitle)
         root.addView(header, LinearLayout.LayoutParams(-1, dp(62)))
 
-        val scroll = ScrollView(this).apply { fillViewport = true }
+        val scroll = ScrollView(this).apply { isFillViewport = true }
         pageBody = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(20), dp(18), dp(22))
@@ -194,7 +194,7 @@ class MainActivity : AppCompatActivity() {
         addHeading("Preferences")
         addParagraph("Configure alerts and check device permissions.")
         addCard("FIRST APPROACHING ALERT", "Default is 5 minutes. Choose when Cab Alert should notify you.") {
-            val input = EditText(this).apply {
+            val input = EditText(this@MainActivity).apply {
                 inputType = android.text.InputType.TYPE_CLASS_NUMBER
                 setSingleLine(true)
                 setText(prefs.getInt(KEY_THRESHOLD, DEFAULT_THRESHOLD_MINUTES).toString())
