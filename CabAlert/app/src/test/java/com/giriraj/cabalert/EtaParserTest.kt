@@ -27,7 +27,7 @@ class EtaParserTest {
     }
 
     @Test fun parsesClockEtaInTwentyFourHourFormat() {
-        assertEquals(10, EtaParser.findMinutes("Pickup time: 08:30", at("2026-12-20T08:20:00Z"), utc))
+        assertEquals(10, EtaParser.findMinutes("ETA: 08:30", at("2026-12-20T08:20:00Z"), utc))
     }
 
     @Test fun parsesAfternoonClockEta() {
@@ -67,6 +67,19 @@ class EtaParserTest {
     @Test fun ignoresUnrelatedClockTime() {
         assertNull(EtaParser.findMinutes("Your shift starts at 8:30 AM", at("2026-12-20T08:20:00Z"), utc))
     }
+
+    @Test fun ignoresScheduledPickupTimeWithoutArrivalMeaning() {
+        assertNull(EtaParser.findMinutes("Pickup time: 08:30", at("2026-12-20T08:20:00Z"), utc))
+    }
+
+    @Test fun ignoresUnrelatedClockTimeNearCabAssignment() {
+        assertNull(EtaParser.findMinutes("Cab assigned to route. Shift starts at 8:30 AM", at("2026-12-20T08:20:00Z"), utc))
+    }
+
+    @Test fun parsesExplicitPickupEta() {
+        assertEquals(10, EtaParser.findMinutes("Pickup ETA: 08:30", at("2026-12-20T08:20:00Z"), utc))
+    }
+
 
     @Test fun parsesGenericInPhraseOnlyWithArrivalContext() {
         assertEquals(10, EtaParser.findMinutes("Pickup expected in 10 minutes"))
