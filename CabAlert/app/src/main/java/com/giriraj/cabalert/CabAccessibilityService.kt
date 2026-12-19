@@ -20,41 +20,43 @@ class CabAccessibilityService : AccessibilityService() {
 
     private var alreadyAlertedForCurrentArrival = false
 
-    // Supports common Routematic ETA variants such as "Arriving in 3 min",
-    // "Arriving in 2 minutes", and "4 min away".
     private val etaPatterns = listOf(
         Pattern.compile(
-            "(?:arriving\\s+in|arrives?\\s+in)\\s*(\\d{1,2})\\s*(?:mins?|minutes?)",
+            "\\b(?:arriving|arrives?)\\s+in\\s+(\\d{1,2})\\s*(?:mins?|minutes?)\\b",
             Pattern.CASE_INSENSITIVE
         ),
         Pattern.compile(
-            "\\b(\\d{1,2})\\s*(?:mins?|minutes?)\\s*(?:away|remaining)\\b",
+            "\\b(?:eta\\s*[:：-]?\\s*)?(\\d{1,2})\\s*(?:mins?|minutes?)\\s*(?:away|remaining)\\b",
+            Pattern.CASE_INSENSITIVE
+        ),
+        Pattern.compile(
+            "\\b(?:eta\\s*[:：-]?\\s*|in\\s+)(\\d{1,2})\\s*(?:mins?|minutes?)\\b",
             Pattern.CASE_INSENSITIVE
         )
     )
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event == null) return
+        if (event == null || event.packageName?.toString() != EMPLOYEE_PACKAGE) return
 
         val prefs = getSharedPreferences("cab_alert_prefs", Context.MODE_PRIVATE)
-        val targetPackage = prefs.getString("target_package", DEFAULT_TARGET_PACKAGE) ?: DEFAULT_TARGET_PACKAGE
         val threshold = prefs.getInt("threshold_minutes", 3).coerceIn(1, 60)
-
-        if (event.packageName?.toString() != targetPackage) return
 
         val root = rootInActiveWindow ?: return
         val screenText = try {
-            collectText(root)
+            collectText(root).lowercase()
         } finally {
             root.recycle()
         }
 
-        val minutes = findEtaMinutes(screenText)
-        if (minutes == null) return
+        // Reset when the current ride is explicitly finished or cancelled.
+        if (END_OF_TRIP_MARKERS.any(screenText::contains)) {
+            alreadyAlertedForCurrentArrival = false
+            return
+        }
+
+        val minutes = findEtaMinutes(screenText) ?: return
 
         if (minutes > threshold) {
-            // A new approach cycle can alert again after the ETA moves outside
-            // the configured alert window.
             alreadyAlertedForCurrentArrival = false
         } else if (!alreadyAlertedForCurrentArrival) {
             fireAlert(minutes)
@@ -66,13 +68,16 @@ class CabAccessibilityService : AccessibilityService() {
         for (pattern in etaPatterns) {
             val matcher = pattern.matcher(text)
             if (matcher.find()) {
-                return matcher.group(1)?.toIntOrNull()
+                return matcher.group(1)?.toIntOrNull()?.takeIf { it in 0..180 }
             }
         }
         return null
     }
 
-    private fun collectText(node: AccessibilityNodeInfo, builder: StringBuilder = StringBuilder()): String {
+    private fun collectText(
+        node: AccessibilityNodeInfo,
+        builder: StringBuilder = StringBuilder()
+    ): String {
         node.text?.let { builder.append(it).append(' ') }
         node.contentDescription?.let { builder.append(it).append(' ') }
 
@@ -88,26 +93,28 @@ class CabAccessibilityService : AccessibilityService() {
     }
 
     private fun fireAlert(minutesLeft: Int) {
-        val channelId = "cab_alert_channel"
+        val channelId = CHANNEL_ID
         val notificationManager = getSystemService(NotificationManager::class.java)
-
         val soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-        val channel = NotificationChannel(
-            channelId,
-            "Cab Arrival Alerts",
-            NotificationManager.IMPORTANCE_HIGH
-        ).apply {
-            description = "Alerts when your Routematic cab is close"
-            enableVibration(true)
-            setSound(
-                soundUri,
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ALARM)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build()
-            )
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                channelId,
+                "Cab Arrival Alerts",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Alerts when your Routematic Employee cab is close"
+                enableVibration(true)
+                setSound(
+                    soundUri,
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ALARM)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                )
+            }
+            notificationManager.createNotificationChannel(channel)
         }
-        notificationManager.createNotificationChannel(channel)
 
         if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) {
             Toast.makeText(
@@ -141,11 +148,20 @@ class CabAccessibilityService : AccessibilityService() {
     }
 
     override fun onInterrupt() {
-        // No persistent screen content is stored or transmitted.
+        // Screen content is processed in memory only and is never stored or transmitted.
     }
 
     companion object {
-        private const val DEFAULT_TARGET_PACKAGE = "com.routematic.driver"
+        private const val EMPLOYEE_PACKAGE = "com.routematic.employee"
+        private const val CHANNEL_ID = "cab_alert_channel"
         private const val NOTIFICATION_ID = 1001
+        private val END_OF_TRIP_MARKERS = listOf(
+            "trip completed",
+            "ride completed",
+            "trip cancelled",
+            "ride cancelled",
+            "drop completed",
+            "you have reached"
+        )
     }
 }
