@@ -143,6 +143,13 @@ class MainActivity : AppCompatActivity() {
             addStatusLine("First alert threshold", "${prefs.getInt(KEY_THRESHOLD, DEFAULT_THRESHOLD_MINUTES)} minutes")
             addStatusLine("Alert this trip", if (prefs.getBoolean(KEY_ALERT_SENT, false)) "Already sent" else "Not sent")
         }
+        val monitoringSummary = "Accessibility: ${if (isAccessibilityServiceEnabled()) "Enabled" else "Needs setup"}" +
+            "\nRoutematic Employee: ${if (isRoutematicInstalled()) "Installed" else "Not detected"}" +
+            "\nNotifications: ${if (notificationsEnabled()) "Allowed" else "Blocked"}"
+        addCard("MONITORING READINESS", monitoringSummary) {
+            if (!isAccessibilityServiceEnabled()) addActionButton("Enable monitoring") { openAccessibilitySettings() }
+            if (isRoutematicInstalled()) addActionButton("Open Routematic Employee", secondary = true) { openRoutematic() }
+        }
         addCard("LIVE VEHICLE LOCATION", "Not connected. Vehicle GPS needs an authorized cab-location feed. Your phone's GPS is not the cab's GPS.")
         addCard("GET STARTED", "Enable monitoring, then open the Routematic Employee trip screen. ETA detection works only when supported trip text is visible to Android Accessibility.") {
             addActionButton("Enable monitoring") { openAccessibilitySettings() }
