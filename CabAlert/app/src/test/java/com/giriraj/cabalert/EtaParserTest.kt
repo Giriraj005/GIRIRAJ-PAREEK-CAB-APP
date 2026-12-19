@@ -34,6 +34,28 @@ class EtaParserTest {
         assertEquals(20, EtaParser.findMinutes("Vehicle arrival 8:15 PM", at("2026-12-20T19:55:00Z"), utc))
     }
 
+    @Test fun parsesNoonCorrectly() {
+        assertEquals(10, EtaParser.findMinutes("Cab ETA 12:00 PM", at("2026-12-20T11:50:00Z"), utc))
+    }
+
+    @Test fun parsesClockEtaUsingSuppliedLocalTimeZone() {
+        val india = ZoneId.of("Asia/Kolkata")
+        assertEquals(10, EtaParser.findMinutes("Cab ETA 8:30 AM", at("2026-12-20T02:50:00Z"), india))
+    }
+
+    @Test fun ignoresInvalidClockValues() {
+        assertNull(EtaParser.findMinutes("Cab ETA 25:70", at("2026-12-20T08:20:00Z"), utc))
+    }
+
+    @Test fun ignoresOldSameDayClockEta() {
+        assertNull(EtaParser.findMinutes("Cab ETA 8:00 AM", at("2026-12-20T10:00:00Z"), utc))
+    }
+
+    @Test fun ignoresClockEtaBeyondThreeHours() {
+        assertNull(EtaParser.findMinutes("Cab ETA 12:00 PM", at("2026-12-20T08:20:00Z"), utc))
+    }
+
+
     @Test fun handlesMidnightRollover() {
         assertEquals(10, EtaParser.findMinutes("Cab ETA 12:05 AM", at("2026-12-20T23:55:00Z"), utc))
     }
