@@ -2,7 +2,7 @@
 
 Cab Alert is an independent Android companion for employees who use the Routematic Employee app.
 
-**Live product preview:** https://giriraj005.github.io/GIRIRAJ-PAREEK-CAB-APP/
+**Web dashboard preview (demo data only):** https://giriraj005.github.io/GIRIRAJ-PAREEK-CAB-APP/
 
 ## Current Android app
 Package: `com.giriraj.cabalert`
@@ -12,8 +12,8 @@ The native app includes:
 - Light and dark appearance settings.
 - Routematic Employee package detection and direct launch.
 - Accessibility monitoring setup and notification-permission status.
-- Visible ETA parsing with a configurable first-alert threshold (5 minutes by default).
-- Duplicate alert suppression for the current session.
+- Visible ETA parsing for relative minutes and clock-style arrival times (12-hour/24-hour), using the phone's local time zone, with a configurable first-alert threshold (5 minutes by default).
+- Duplicate alert suppression for the current session; blocked Android notification permissions/channels are not falsely recorded as sent.
 - Local rolling history of the latest 20 approaching alerts.
 - Stale ETA warning after 120 seconds without a fresh visible reading.
 - Branded launcher and notification icons.

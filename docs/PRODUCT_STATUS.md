@@ -48,3 +48,17 @@ Cab Alert is an employee-side Android companion for the Routematic Employee app 
 - [ ] Test notification permission denied/granted.
 - [ ] Test on the user's Android device with Routematic Employee.
 - [ ] Integrate GPS only after receiving a verified, authorized data contract.
+
+
+## Reliability hardening
+- Notification delivery is treated as successful only after Android accepts the notification. If app notifications, the Android 13+ permission, or the alert channel are disabled, or Android rejects posting, Cab Alert does not record the alert as sent; it displays a blocked-delivery monitor state and can retry after permission is restored.
+- The web preview builds alert-history rows with DOM nodes and `textContent`, rather than interpolating browser-stored values into `innerHTML`, reducing DOM injection risk from modified local storage.
+
+## Accessibility contrast follow-up
+- Updated the light-theme muted text from `#718096` to `#5F6B7A`; measured contrast is approximately 5.01:1 on the light canvas and 5.43:1 on white cards.
+- Darkened the light-theme accent blue to `#2852D6`; measured contrast is approximately 5.63:1 on the pale-blue surface and 6.43:1 on white.
+- These are source-token calculations, not a full assistive-technology or physical-device accessibility audit.
+
+- Quick-access dashboard rows now respond to Enter and Space as well as pointer activation.
+
+- Tightened clock-time matching so a generic scheduled pickup time is not mistaken for an arrival ETA; explicit ETA/arrival wording is required, with regression tests for unrelated shift times and pickup schedules.
