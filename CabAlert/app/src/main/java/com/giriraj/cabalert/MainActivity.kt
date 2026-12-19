@@ -39,29 +39,27 @@ class MainActivity : AppCompatActivity() {
         val saveButton = findViewById<Button>(R.id.saveButton)
         val openAccessibilityButton = findViewById<Button>(R.id.openAccessibilityButton)
 
-        packageInput.setText(prefs.getString("target_package", "com.routematic.driver"))
-        thresholdInput.setText(prefs.getInt("threshold_minutes", 3).toString())
+        // This utility is intentionally restricted to the Employee app.
+        packageInput.setText(EMPLOYEE_PACKAGE)
+        packageInput.isEnabled = false
+        prefs.edit().putString("target_package", EMPLOYEE_PACKAGE).apply()
+
+        thresholdInput.setText(prefs.getInt("threshold_minutes", 3).coerceIn(1, 60).toString())
 
         saveButton.setOnClickListener {
-            val pkg = packageInput.text.toString().trim()
             val threshold = thresholdInput.text.toString().trim().toIntOrNull()
-
-            if (!PACKAGE_NAME.matches(pkg)) {
-                packageInput.error = "Enter the Routematic app package name"
-                return@setOnClickListener
-            }
             if (threshold == null || threshold !in 1..60) {
                 thresholdInput.error = "Enter a value from 1 to 60"
                 return@setOnClickListener
             }
 
             prefs.edit()
-                .putString("target_package", pkg)
+                .putString("target_package", EMPLOYEE_PACKAGE)
                 .putInt("threshold_minutes", threshold)
                 .apply()
             Toast.makeText(
                 this,
-                "Settings saved. Alert when cab is $threshold minutes away.",
+                "Settings saved. Employee app alerts start at $threshold minutes.",
                 Toast.LENGTH_LONG
             ).show()
         }
@@ -83,6 +81,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     companion object {
-        private val PACKAGE_NAME = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
+        const val EMPLOYEE_PACKAGE = "com.routematic.employee"
     }
 }
