@@ -114,7 +114,7 @@ class CabAccessibilityService : AccessibilityService() {
             .setContentTitle("Your cab is approaching")
             .setContentText("Routematic shows approximately $minutesLeft minute(s) to arrival.")
             .setStyle(NotificationCompat.BigTextStyle().bigText("Your Routematic Employee screen shows approximately $minutesLeft minute(s) to arrival. Please get ready."))
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_cab_alert_notification)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setAutoCancel(true)
