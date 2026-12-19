@@ -30,7 +30,7 @@ class EtaParserTest {
         assertEquals(1, EtaParser.findMinutes("Cab arrives in 1 min"))
     }
 
-    @Test fun acceptsZeroMinutes() {
+    @Test fun ignoresUnrelatedDurationEvenWhenCabAppearsElsewhere() {\n        assertNull(EtaParser.findMinutes("Cab is assigned to this route. Your mandatory training starts in 5 minutes"))\n    }\n\n    @Test fun acceptsZeroMinutes() {
         assertEquals(0, EtaParser.findMinutes("ETA: 0 minutes"))
     }
 
