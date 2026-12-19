@@ -44,7 +44,7 @@ class MainActivity : AppCompatActivity() {
         packageInput.isEnabled = false
         prefs.edit().putString("target_package", EMPLOYEE_PACKAGE).apply()
 
-        thresholdInput.setText(prefs.getInt("threshold_minutes", 3).coerceIn(1, 60).toString())
+        thresholdInput.setText(prefs.getInt("threshold_minutes", DEFAULT_THRESHOLD_MINUTES).coerceIn(1, 60).toString())
 
         saveButton.setOnClickListener {
             val threshold = thresholdInput.text.toString().trim().toIntOrNull()
@@ -82,5 +82,6 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         const val EMPLOYEE_PACKAGE = "com.routematic.employee"
+        const val DEFAULT_THRESHOLD_MINUTES = 5
     }
 }
