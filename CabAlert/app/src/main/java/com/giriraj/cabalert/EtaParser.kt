@@ -8,8 +8,8 @@ object EtaParser {
     private val patterns = listOf(
         Regex("""\b(?:cab|vehicle|driver|pickup)?\s*(?:arriving|arrives|reaching|reaches)\s+in\s+(\d{1,2})\s*(?:mins?|minutes?)\b""", RegexOption.IGNORE_CASE),
         Regex("""\beta\s*[:：-]?\s*(\d{1,2})\s*(?:mins?|minutes?)\b""", RegexOption.IGNORE_CASE),
-        Regex("""\b(?:cab|vehicle|driver|pickup|arrival|approach|eta)\b[\s\S]{0,40}\b(\d{1,2})\s*(?:mins?|minutes?)\s*(?:away|remaining)\b""", RegexOption.IGNORE_CASE),
-        Regex("""\b(?:cab|vehicle|driver|pickup|arrival|approach|eta)\b[\s\S]{0,40}\bin\s+(\d{1,2})\s*(?:mins?|minutes?)\b""", RegexOption.IGNORE_CASE)
+        Regex("""\b(?:cab|vehicle|driver|pickup|arrival|approach|eta)\b[\s\S]{0,25}\b(\d{1,2})\s*(?:mins?|minutes?)\s*(?:away|remaining)\b""", RegexOption.IGNORE_CASE),
+        Regex("""\b(?:cab|vehicle|driver|pickup|arrival|approach|eta)\b[\s\S]{0,25}\bin\s+(\d{1,2})\s*(?:mins?|minutes?)\b""", RegexOption.IGNORE_CASE)
     )
 
     fun findMinutes(screenText: String?): Int? {
