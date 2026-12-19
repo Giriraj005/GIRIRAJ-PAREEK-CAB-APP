@@ -14,16 +14,8 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import java.util.regex.Pattern
 
 class CabAccessibilityService : AccessibilityService() {
-
-    private val etaPatterns = listOf(
-        Pattern.compile("\\b(?:cab|vehicle|driver|pickup)?\\s*(?:arriving|arrives|reaching|reaches)\\s+in\\s+(\\d{1,2})\\s*(?:mins?|minutes?)\\b", Pattern.CASE_INSENSITIVE),
-        Pattern.compile("\\beta\\s*[:：-]?\\s*(\\d{1,2})\\s*(?:mins?|minutes?)\\b", Pattern.CASE_INSENSITIVE),
-        Pattern.compile("\\b(\\d{1,2})\\s*(?:mins?|minutes?)\\s*(?:away|remaining)\\b", Pattern.CASE_INSENSITIVE),
-        Pattern.compile("\\bin\\s+(\\d{1,2})\\s*(?:mins?|minutes?)\\b", Pattern.CASE_INSENSITIVE)
-    )
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null || event.packageName?.toString() != EMPLOYEE_PACKAGE) return
@@ -44,7 +36,7 @@ class CabAccessibilityService : AccessibilityService() {
             return
         }
 
-        val minutes = findEtaMinutes(screenText)
+        val minutes = EtaParser.findMinutes(screenText)
         if (minutes == null) {
             prefs.edit().putString(MainActivity.KEY_MONITOR_STATE, "Routematic screen detected · Waiting for a readable ETA").apply()
             return
@@ -61,19 +53,6 @@ class CabAccessibilityService : AccessibilityService() {
                 .putLong(KEY_LAST_ALERT_AT, now)
                 .putString(MainActivity.KEY_MONITOR_STATE, "Approaching alert sent").apply()
         }
-    }
-
-    private fun findEtaMinutes(text: String): Int? {
-        val hasArrivalContext = listOf("eta", "cab", "vehicle", "driver", "pickup", "arriv", "approach")
-            .any { keyword -> text.contains(keyword) }
-        for ((index, pattern) in etaPatterns.withIndex()) {
-            // Generic "X minutes away" and "in X minutes" phrases are accepted only
-            // when the screen also contains transport/arrival context.
-            if (index >= 2 && !hasArrivalContext) continue
-            val matcher = pattern.matcher(text)
-            if (matcher.find()) return matcher.group(1)?.toIntOrNull()?.takeIf { it in 0..180 }
-        }
-        return null
     }
 
     private fun collectText(node: AccessibilityNodeInfo, builder: StringBuilder = StringBuilder()): String {
