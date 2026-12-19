@@ -6,58 +6,81 @@ import android.app.NotificationManager
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.RingtoneManager
+import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import java.util.regex.Pattern
 
 class CabAccessibilityService : AccessibilityService() {
 
-    private var alreadyAlerted = false
-    private val pattern = Pattern.compile("Arriving in (\\d+) min", Pattern.CASE_INSENSITIVE)
+    private var alreadyAlertedForCurrentArrival = false
+
+    // Supports common Routematic ETA variants such as "Arriving in 3 min",
+    // "Arriving in 2 minutes", and "4 min away".
+    private val etaPatterns = listOf(
+        Pattern.compile(
+            "(?:arriving\\s+in|arrives?\\s+in)\\s*(\\d{1,2})\\s*(?:mins?|minutes?)",
+            Pattern.CASE_INSENSITIVE
+        ),
+        Pattern.compile(
+            "\\b(\\d{1,2})\\s*(?:mins?|minutes?)\\s*(?:away|remaining)\\b",
+            Pattern.CASE_INSENSITIVE
+        )
+    )
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        val prefs = getSharedPreferences("cab_alert_prefs", Context.MODE_PRIVATE)
-        val targetPackage = prefs.getString("target_package", "com.routemetic.driver")
-        val threshold = prefs.getInt("threshold_minutes", 3)
-
         if (event == null) return
 
-        // DEBUG: show every event's package name so we can confirm matching
-        Toast.makeText(this, "Event from: ${event.packageName}", Toast.LENGTH_SHORT).show()
+        val prefs = getSharedPreferences("cab_alert_prefs", Context.MODE_PRIVATE)
+        val targetPackage = prefs.getString("target_package", DEFAULT_TARGET_PACKAGE) ?: DEFAULT_TARGET_PACKAGE
+        val threshold = prefs.getInt("threshold_minutes", 3).coerceIn(1, 60)
 
-        if (event.packageName != targetPackage) return
+        if (event.packageName?.toString() != targetPackage) return
 
         val root = rootInActiveWindow ?: return
-        val text = collectText(root)
-        root.recycle()
+        val screenText = try {
+            collectText(root)
+        } finally {
+            root.recycle()
+        }
 
-        // DEBUG: show the exact text this service read from the screen
-        Toast.makeText(this, "Read text: ${text.take(100)}", Toast.LENGTH_LONG).show()
+        val minutes = findEtaMinutes(screenText)
+        if (minutes == null) return
 
-        val matcher = pattern.matcher(text)
-        if (matcher.find()) {
-            val minutes = matcher.group(1)?.toIntOrNull() ?: return
-            if (minutes <= threshold) {
-                if (!alreadyAlerted) {
-                    fireAlert(minutes)
-                    alreadyAlerted = true
-                }
-            } else {
-                alreadyAlerted = false
-            }
+        if (minutes > threshold) {
+            // A new approach cycle can alert again after the ETA moves outside
+            // the configured alert window.
+            alreadyAlertedForCurrentArrival = false
+        } else if (!alreadyAlertedForCurrentArrival) {
+            fireAlert(minutes)
+            alreadyAlertedForCurrentArrival = true
         }
     }
 
+    private fun findEtaMinutes(text: String): Int? {
+        for (pattern in etaPatterns) {
+            val matcher = pattern.matcher(text)
+            if (matcher.find()) {
+                return matcher.group(1)?.toIntOrNull()
+            }
+        }
+        return null
+    }
+
     private fun collectText(node: AccessibilityNodeInfo, builder: StringBuilder = StringBuilder()): String {
-        node.text?.let { builder.append(it).append(" ") }
-        for (i in 0 until node.childCount) {
-            val child = node.getChild(i)
-            if (child != null) {
+        node.text?.let { builder.append(it).append(' ') }
+        node.contentDescription?.let { builder.append(it).append(' ') }
+
+        for (index in 0 until node.childCount) {
+            val child = node.getChild(index) ?: continue
+            try {
                 collectText(child, builder)
+            } finally {
                 child.recycle()
             }
         }
@@ -66,7 +89,7 @@ class CabAccessibilityService : AccessibilityService() {
 
     private fun fireAlert(minutesLeft: Int) {
         val channelId = "cab_alert_channel"
-        val nm = getSystemService(NotificationManager::class.java)
+        val notificationManager = getSystemService(NotificationManager::class.java)
 
         val soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
         val channel = NotificationChannel(
@@ -74,6 +97,7 @@ class CabAccessibilityService : AccessibilityService() {
             "Cab Arrival Alerts",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
+            description = "Alerts when your Routematic cab is close"
             enableVibration(true)
             setSound(
                 soundUri,
@@ -83,22 +107,45 @@ class CabAccessibilityService : AccessibilityService() {
                     .build()
             )
         }
-        nm.createNotificationChannel(channel)
+        notificationManager.createNotificationChannel(channel)
+
+        if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) {
+            Toast.makeText(
+                this,
+                "Cab is arriving in about $minutesLeft minutes. Enable notifications for future alerts.",
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
 
         val notification = NotificationCompat.Builder(this, channelId)
             .setContentTitle("Cab arriving soon!")
-            .setContentText("Your cab is about $minutesLeft min away — get ready.")
+            .setContentText("Your Routematic cab is about $minutesLeft min away — get ready.")
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setAutoCancel(true)
             .build()
 
-        nm.notify(1001, notification)
+        notificationManager.notify(NOTIFICATION_ID, notification)
 
-        val vibrator = getSystemService(Vibrator::class.java)
-        vibrator?.vibrate(VibrationEffect.createOneShot(1000, VibrationEffect.DEFAULT_AMPLITUDE))
+        @Suppress("DEPRECATION")
+        val vibrator = getSystemService(VIBRATOR_SERVICE) as? Vibrator
+        vibrator?.let {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                it.vibrate(VibrationEffect.createOneShot(700, VibrationEffect.DEFAULT_AMPLITUDE))
+            } else {
+                it.vibrate(700)
+            }
+        }
     }
 
-    override fun onInterrupt() {}
+    override fun onInterrupt() {
+        // No persistent screen content is stored or transmitted.
+    }
+
+    companion object {
+        private const val DEFAULT_TARGET_PACKAGE = "com.routematic.driver"
+        private const val NOTIFICATION_ID = 1001
+    }
 }
