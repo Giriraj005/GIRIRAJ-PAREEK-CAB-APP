@@ -39,15 +39,17 @@ class CabAccessibilityService : AccessibilityService() {
             return
         }
 
-        val minutes = EtaParser.findMinutes(screenText)
+        // Routematic's employee map shows a clock ETA; the parser also retains
+        // support for relative minute text when that is all Accessibility exposes.
+        val minutes = EtaParser.findMinutes(screenText, now)
         if (minutes == null) {
-            prefs.edit().putString(MainActivity.KEY_MONITOR_STATE, "Routematic screen detected · Waiting for a readable ETA").apply()
+            prefs.edit().putString(MainActivity.KEY_MONITOR_STATE, "Routematic screen detected · Waiting for a readable arrival time").apply()
             return
         }
 
         prefs.edit().putInt(MainActivity.KEY_LAST_ETA, minutes)
             .putLong(MainActivity.KEY_LAST_ETA_AT, now)
-            .putString(MainActivity.KEY_MONITOR_STATE, "ETA detected from Routematic Employee").apply()
+            .putString(MainActivity.KEY_MONITOR_STATE, "Arrival countdown detected from Routematic Employee").apply()
 
         val threshold = prefs.getInt(MainActivity.KEY_THRESHOLD, MainActivity.DEFAULT_THRESHOLD_MINUTES).coerceIn(1, 60)
         if (minutes <= threshold && !prefs.getBoolean(MainActivity.KEY_ALERT_SENT, false)) {
