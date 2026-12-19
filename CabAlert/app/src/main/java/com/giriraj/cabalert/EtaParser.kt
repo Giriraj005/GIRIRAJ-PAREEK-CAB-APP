@@ -15,7 +15,7 @@ object EtaParser {
     private val arrivalContext = listOf("eta", "cab", "vehicle", "driver", "pickup", "arriv", "approach")
 
     fun findMinutes(screenText: String?): Int? {
-        val text = screenText?.trim().orEmpty()
+        val text = screenText?.trim()?.lowercase(java.util.Locale.ROOT).orEmpty()
         if (text.isEmpty()) return null
         val hasArrivalContext = arrivalContext.any(text::contains)
         for ((index, pattern) in patterns.withIndex()) {
