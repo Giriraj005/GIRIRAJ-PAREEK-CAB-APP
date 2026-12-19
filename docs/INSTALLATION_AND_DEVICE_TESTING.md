@@ -26,7 +26,7 @@ The release artifact from this workflow is unsigned; use the debug APK for devic
 The first alert threshold defaults to **5 minutes** and can be changed in Preferences.
 
 ## What to expect
-- ETA parsing only works for text exposed by Routematic Employee to Android Accessibility. If the app renders ETA in an inaccessible custom view, this method may not see it.
+- ETA parsing supports both clock-style arrival times (for example, 8:30 AM or 20:30) and relative minute text, but only when the relevant text is exposed by Routematic Employee to Android Accessibility. Clock times are converted using the phone's local time zone. If the app renders ETA in an inaccessible custom view, this method may not see it.
 - Alert history is stored locally on the device (latest 20 events).
 - A reading older than 120 seconds is labelled stale in Cab Alert.
 - Trips and Roster show honest unavailable states until an authorized data source is integrated.
