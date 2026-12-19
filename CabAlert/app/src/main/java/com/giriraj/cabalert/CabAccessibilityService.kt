@@ -39,7 +39,7 @@ class CabAccessibilityService : AccessibilityService() {
         if (event == null || event.packageName?.toString() != EMPLOYEE_PACKAGE) return
 
         val prefs = getSharedPreferences("cab_alert_prefs", Context.MODE_PRIVATE)
-        val threshold = prefs.getInt("threshold_minutes", 3).coerceIn(1, 60)
+        val threshold = prefs.getInt("threshold_minutes", MainActivity.DEFAULT_THRESHOLD_MINUTES).coerceIn(1, 60)
 
         val root = rootInActiveWindow ?: return
         val screenText = try {
