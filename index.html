@@ -26,7 +26,8 @@ html[data-theme="dark"] .pill.green{background:#153a31;color:#70d8ae}
 html[data-theme="dark"] .pill.blue{background:#202e4c;color:#aabaff}
 html[data-theme="dark"] .pill.amber{background:#3c3020;color:#f1c16c}
 html[data-theme="dark"] .btn.outline{background:#192940;color:var(--ink);border-color:var(--line)}
-\n@media(max-width:900px){.app{grid-template-columns:76px 1fr}.sidebar{padding:22px 10px}.brand{padding:0 8px}.brandtext,.navlabel,.nav button .label,.sidefoot{display:none}.nav button{justify-content:center;padding:13px}.grid{grid-template-columns:1fr}.right{grid-template-columns:repeat(2,minmax(0,1fr))}.right .card:last-child{grid-column:span 2}}
+
+@media(max-width:900px){.app{grid-template-columns:76px 1fr}.sidebar{padding:22px 10px}.brand{padding:0 8px}.brandtext,.navlabel,.nav button .label,.sidefoot{display:none}.nav button{justify-content:center;padding:13px}.grid{grid-template-columns:1fr}.right{grid-template-columns:repeat(2,minmax(0,1fr))}.right .card:last-child{grid-column:span 2}}
 @media(max-width:600px){.app{display:block;padding-bottom:72px}.sidebar{display:none}.topbar{height:62px;padding:0 17px}.content{padding:23px 15px 35px}.hello{align-items:flex-start;flex-direction:column;margin-bottom:17px}.date{display:none}.card{padding:17px;border-radius:15px}.right{grid-template-columns:1fr}.right .card:last-child{grid-column:auto}.tripmetrics{gap:5px;padding:11px}.metric strong{font-size:16px}.mobilebar{display:flex;position:fixed;bottom:0;left:0;right:0;height:67px;background:#fff;border-top:1px solid var(--line);z-index:10;justify-content:space-around;padding:6px 4px env(safe-area-inset-bottom)}.mobilebar button{border:0;background:transparent;color:var(--muted);font-size:10px;display:grid;justify-items:center;gap:1px;min-width:54px}.mobilebar button.active{color:var(--blue);font-weight:800}.mobilebar span{font-size:19px}.statrow{gap:7px}.stat{padding:11px}.stat strong{font-size:18px}.tablewrap{overflow-x:auto}.table{min-width:560px}}
 </style>
 </head>
@@ -66,8 +67,13 @@ html[data-theme="dark"] .btn.outline{background:#192940;color:var(--ink);border-
 <script>
 const pages={home:"Overview",trips:"My Trips",roster:"Roster",alerts:"Alert Centre",profile:"Preferences"};
 let eta=Number(localStorage.getItem("cabAlertDemoEta")||8),alerts=readJson("cabAlertDemoAlerts",[]),alreadyAlerted=localStorage.getItem("cabAlertDemoSent")==="true",threshold=Number(localStorage.getItem("cabAlertDemoThreshold")||5);
-const $=id=>document.getElementById(id);\nfunction readJson(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}}\nfunction applyTheme(theme){document.documentElement.dataset.theme=theme;localStorage.setItem("cabAlertTheme",theme);const b=$("themeToggle");if(b)b.setAttribute("aria-label",theme==="dark"?"Switch to light mode":"Switch to dark mode")}\nfunction toggleTheme(){applyTheme(document.documentElement.dataset.theme==="dark"?"light":"dark")}\napplyTheme(localStorage.getItem("cabAlertTheme")||"light");
-$("threshold").value=threshold;$("heroThreshold").textContent=threshold+" min";$("alertRule").textContent=threshold+" min";$("heroEta").textContent=eta+" min";renderAlerts();\n$("today").textContent=new Intl.DateTimeFormat("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(new Date());
+const $=id=>document.getElementById(id);
+function readJson(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}}
+function applyTheme(theme){document.documentElement.dataset.theme=theme;localStorage.setItem("cabAlertTheme",theme);const b=$("themeToggle");if(b)b.setAttribute("aria-label",theme==="dark"?"Switch to light mode":"Switch to dark mode")}
+function toggleTheme(){applyTheme(document.documentElement.dataset.theme==="dark"?"light":"dark")}
+applyTheme(localStorage.getItem("cabAlertTheme")||"light");
+$("threshold").value=threshold;$("heroThreshold").textContent=threshold+" min";$("alertRule").textContent=threshold+" min";$("heroEta").textContent=eta+" min";renderAlerts();
+$("today").textContent=new Intl.DateTimeFormat("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(new Date());
 function go(name){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+name));document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===name));$("crumb").textContent=pages[name];window.scrollTo({top:0,behavior:"smooth"});}
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.page)));
 function toast(msg){const t=$("toast");t.textContent=msg;t.style.display="block";clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.style.display="none",3200)}
