@@ -56,7 +56,7 @@ class CabAccessibilityService : AccessibilityService() {
                 recordAlert(prefs, minutes, now)
                 prefs.edit().putBoolean(MainActivity.KEY_ALERT_SENT, true)
                     .putLong(KEY_LAST_ALERT_AT, now)
-                    .putString(MainActivity.KEY_MONITOR_STATE, "Approaching notification delivered").apply()
+                    .putString(MainActivity.KEY_MONITOR_STATE, "Approaching notification posted").apply()
             } else {
                 // Do not mark an alert as sent when Android blocks notification delivery.
                 // A later accessibility event can retry after the employee enables notifications.
@@ -115,6 +115,9 @@ class CabAccessibilityService : AccessibilityService() {
         }
 
         if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) return false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            notificationManager.getNotificationChannel(CHANNEL_ID)?.importance == NotificationManager.IMPORTANCE_NONE
+        ) return false
 
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("Your cab is approaching")
