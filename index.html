@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08111f">
+<meta name="description" content="Cab Alert — an Android companion for employee cab arrival alerts.">
+<title>Cab Alert | Employee Travel Companion</title>
+<style>
+:root{color-scheme:dark;--bg:#08111f;--panel:#101d30;--muted:#9aabc2;--text:#f4f7fb;--accent:#62e6bd;--line:#24364d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0%,#153a49 0,transparent 42%),var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{width:min(1080px,92%);margin:auto}.nav{display:flex;justify-content:space-between;align-items:center;padding:24px 0}.brand{font-weight:800;letter-spacing:.08em}.brand span{color:var(--accent)}.tag{color:var(--muted);font-size:.9rem}
+.hero{padding:76px 0 54px;max-width:780px}.eyebrow{color:var(--accent);font-weight:700;letter-spacing:.16em;text-transform:uppercase;font-size:.78rem}h1{font-size:clamp(2.8rem,8vw,5.6rem);line-height:1.02;letter-spacing:-.055em;margin:18px 0}h1 em{font-style:normal;color:var(--accent)}.lead{color:#bdcadd;font-size:1.15rem;max-width:650px}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}.btn{display:inline-block;text-decoration:none;padding:12px 18px;border-radius:12px;font-weight:750}.primary{background:var(--accent);color:#062018}.secondary{border:1px solid #486079;color:var(--text)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;padding:26px 0 70px}.card{background:linear-gradient(145deg,#13243a,#0e1929);border:1px solid var(--line);border-radius:18px;padding:22px}.icon{font-size:1.5rem}.card h2{font-size:1.08rem;margin:10px 0 6px}.card p{color:var(--muted);margin:0;font-size:.94rem}
+.status{border:1px solid #35516a;background:#0d1a2a;border-radius:18px;padding:22px;margin-bottom:56px}.status strong{color:var(--accent)}.status p{color:var(--muted);margin-bottom:0}
+footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--muted);font-size:.9rem}a{color:var(--accent)}
+@media(max-width:560px){.hero{padding-top:48px}.tag{display:none}}
+</style>
+</head>
+<body>
+<header class="wrap nav"><div class="brand">CAB<span>ALERT</span></div><div class="tag">Employee travel companion · Android</div></header>
+<main class="wrap">
+<section class="hero">
+<div class="eyebrow">Know when your cab is approaching</div>
+<h1>Your commute.<br><em>Less waiting.</em></h1>
+<p class="lead">Cab Alert is an independent Android companion for employees who use the Routematic Employee app. It is being built to surface timely cab-arrival alerts from trip information available on the employee's device.</p>
+<div class="actions">
+<a class="btn primary" href="https://github.com/Giriraj005/GIRIRAJ-PAREEK-CAB-APP">View source code</a>
+<a class="btn secondary" href="https://github.com/Giriraj005/GIRIRAJ-PAREEK-CAB-APP/actions">Builds &amp; APK artifacts</a>
+</div>
+</section>
+<section class="grid" aria-label="Project capabilities">
+<article class="card"><div class="icon">⏱️</div><h2>ETA-based alerts</h2><p>Reads accessible trip-screen information to identify the displayed estimated arrival time.</p></article>
+<article class="card"><div class="icon">📍</div><h2>Proximity detection</h2><p>GPS-based cab proximity is a planned second signal and requires a reliable, authorized cab-location source.</p></article>
+<article class="card"><div class="icon">🔔</div><h2>Approach notifications</h2><p>Designed to notify the employee before pickup, with duplicate-alert protection as the system develops.</p></article>
+<article class="card"><div class="icon">🛡️</div><h2>Employee-first design</h2><p>A companion utility only. It does not replace Routematic or perform trip check-in, checkout, or emergency actions.</p></article>
+</section>
+<section class="status">
+<strong>Development status</strong>
+<p>Cab Alert is under active development. ETA text detection is the current foundation; dual ETA + GPS detection, reliability safeguards, and final device testing remain in progress. No production-ready APK is advertised on this page.</p>
+</section>
+</main>
+<footer><div class="wrap">Cab Alert · Independent project · Not affiliated with or endorsed by Routematic.<br><a href="https://github.com/Giriraj005/GIRIRAJ-PAREEK-CAB-APP">GitHub repository</a></div></footer>
+</body></html>
