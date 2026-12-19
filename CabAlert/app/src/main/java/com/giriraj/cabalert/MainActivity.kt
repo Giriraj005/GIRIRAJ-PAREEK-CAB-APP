@@ -1,6 +1,7 @@
 package com.giriraj.cabalert
 
 import android.Manifest
+import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -22,6 +23,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
+import androidx.core.app.NotificationManagerCompat
 import org.json.JSONArray
 import java.text.DateFormat
 import java.util.Date
@@ -379,9 +381,15 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun notificationsEnabled(): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+    private fun notificationsEnabled(): Boolean {
+        val runtimePermissionGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        val appNotificationsEnabled = NotificationManagerCompat.from(this).areNotificationsEnabled()
+        val channelEnabled = Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+            getSystemService(NotificationManager::class.java)
+                .getNotificationChannel("cab_alert_channel")?.importance != NotificationManager.IMPORTANCE_NONE
+        return runtimePermissionGranted && appNotificationsEnabled && channelEnabled
+    }
 
     private fun requestNotificationPermissionIfNeeded() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !notificationsEnabled()) {
