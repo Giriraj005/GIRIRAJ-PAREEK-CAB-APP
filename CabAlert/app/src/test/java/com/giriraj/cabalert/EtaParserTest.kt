@@ -26,7 +26,7 @@ class EtaParserTest {
         assertNull(EtaParser.findMinutes("Break ends in 5 minutes"))
     }
 
-    @Test fun acceptsZeroMinutes() {
+    @Test fun parsesOneMinuteArrival() {\n        assertEquals(1, EtaParser.findMinutes("Cab arrives in 1 min"))\n    }\n\n    @Test fun acceptsZeroMinutes() {
         assertEquals(0, EtaParser.findMinutes("ETA: 0 minutes"))
     }
 
