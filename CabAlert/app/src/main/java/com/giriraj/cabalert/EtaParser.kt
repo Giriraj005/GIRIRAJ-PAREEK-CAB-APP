@@ -11,7 +11,7 @@ import java.util.Locale
  */
 object EtaParser {
     private val clockPattern = Regex(
-        """\b(?:eta|arrival|arriving|pickup|reaching|cab|vehicle)\b[\s\S]{0,35}?(\d{1,2}):(\d{2})\s*(am|pm)?\b""",
+        """\b(?:eta|arrival(?:\s+time)?|arriving|reaching|cab\s+(?:eta|arrival|arriving|arrives|reaches)|vehicle\s+(?:eta|arrival|arriving|arrives|reaches)|pickup\s+(?:eta|arrival))\b[\s\S]{0,25}?(\d{1,2}):(\d{2})\s*(am|pm)?\b""",
         RegexOption.IGNORE_CASE
     )
 
