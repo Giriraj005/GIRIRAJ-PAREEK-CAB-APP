@@ -138,7 +138,12 @@ class MainActivity : AppCompatActivity() {
         val etaAt = prefs.getLong(KEY_LAST_ETA_AT, 0L)
         val etaText = if (eta < 0) "Waiting for a readable arrival ETA" else {
             val time = if (etaAt > 0L) DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(etaAt)) else "time unavailable"
-            "Last detected ETA: $eta min · $time"
+            val freshness = when {
+                etaAt <= 0L -> "time unavailable"
+                System.currentTimeMillis() - etaAt > 120_000L -> "STALE · last updated at $time"
+                else -> "Updated at $time"
+            }
+            "Last detected ETA: $eta min · $freshness"
         }
         addCard("ARRIVAL MONITORING", etaText + "\n" + (prefs.getString(KEY_MONITOR_STATE, "Monitoring is waiting for Routematic") ?: "Monitoring is waiting for Routematic")) {
             addStatusLine("First alert threshold", "${prefs.getInt(KEY_THRESHOLD, DEFAULT_THRESHOLD_MINUTES)} minutes")
