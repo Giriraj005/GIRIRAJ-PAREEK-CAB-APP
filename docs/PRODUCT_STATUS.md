@@ -51,7 +51,7 @@ Cab Alert is an employee-side Android companion for the Routematic Employee app 
 
 
 ## Reliability hardening
-- Notification delivery is treated as successful only after Android accepts the notification. If notifications are disabled or Android rejects delivery, Cab Alert does not record the alert as sent; it displays a blocked-delivery monitor state and can retry after permission is restored.
+- Notification delivery is treated as successful only after Android accepts the notification. If app notifications, the Android 13+ permission, or the alert channel are disabled, or Android rejects posting, Cab Alert does not record the alert as sent; it displays a blocked-delivery monitor state and can retry after permission is restored.
 - The web preview builds alert-history rows with DOM nodes and `textContent`, rather than interpolating browser-stored values into `innerHTML`, reducing DOM injection risk from modified local storage.
 
 ## Accessibility contrast follow-up
