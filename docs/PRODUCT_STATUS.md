@@ -1,0 +1,45 @@
+# Cab Alert — Product and Engineering Status
+
+## Product purpose
+Cab Alert is an employee-side Android companion for the Routematic Employee app (`com.routematic.employee`). It detects visible arrival ETA text and issues a local notification. It does not replace Routematic.
+
+## Current implementation in this branch
+- Android dashboard showing accessibility-monitoring status, Routematic installation status, notification permission, last captured ETA, and alert state.
+- Configurable first-alert threshold; default is 5 minutes.
+- Accessibility-based ETA parsing for common arrival/ETA phrases.
+- Persistent one-alert-per-trip-session flag so screen refreshes and service restarts do not repeatedly notify.
+- Automatic alert-state reset on explicit trip completion/cancellation phrases, plus a manual reset control.
+- Local-only processing of accessibility screen text; no screen text is uploaded.
+- Explicit GPS status explaining that vehicle coordinates are not yet connected.
+
+## Not yet implemented or verified
+- Vehicle GPS proximity: requires a documented, authorized vehicle-location source and the employee's actual pickup coordinates. The employee phone's own GPS is not a substitute for cab GPS.
+- Server/API integration: supplied endpoint paths are references only; base URL, authentication contract, parameters, schema, rate limits, and permitted use are not verified.
+- Reliable trip identity: the current UI parser cannot guarantee a stable trip ID. The manual reset is available until a legitimate trip identifier or reliable end-of-trip signal is confirmed.
+- Multiple pickup stops, route-aware alert stages, and a complete alert history.
+- Device-specific background reliability and battery optimization behaviour.
+
+## Alert logic
+1. Read visible text only when an accessibility event comes from Routematic Employee.
+2. Extract a likely arrival ETA from known patterns.
+3. Store the latest ETA and detection time locally.
+4. Send one approaching alert when ETA is at or below the configured threshold (5 minutes by default).
+5. Keep the alert sent-state across service restarts to avoid duplicates.
+6. Reset the alert state only on a recognized trip-end/cancellation phrase or when the employee manually resets it.
+
+## Safety and privacy boundaries
+- Do not scrape private credentials, reuse session tokens, bypass access controls, or reverse engineer undocumented live APIs for production access.
+- Do not trigger employee check-in, checkout, booking, cancellation, Safe Drop, or Silent Panic actions.
+- Accessibility text is processed locally and should not be logged or uploaded.
+- GPS alerts must be disabled until the source, freshness, trip association, and pickup coordinate are verified.
+
+## Validation checklist
+- [ ] Confirm actual ETA wording on a Routematic Employee trip screen.
+- [ ] Test 10, 5, 4, 1, and 0 minute ETA values.
+- [ ] Confirm unrelated durations do not trigger an arrival alert.
+- [ ] Confirm one alert only across repeated accessibility events and app/service restart.
+- [ ] Confirm explicit trip-end phrases reset the session.
+- [ ] Confirm manual reset prepares the next trip.
+- [ ] Test notification permission denied/granted.
+- [ ] Test on the user's Android device with Routematic Employee.
+- [ ] Integrate GPS only after receiving a verified, authorized data contract.
