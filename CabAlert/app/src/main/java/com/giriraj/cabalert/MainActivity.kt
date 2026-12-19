@@ -20,6 +20,7 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import org.json.JSONArray
 import java.text.DateFormat
 import java.util.Date
 
@@ -188,6 +189,23 @@ class MainActivity : AppCompatActivity() {
         }
         addCard("CURRENT TRIP ALERT", if (sent) "Approaching alert has already been sent for this trip session.\n$last" else "No approaching alert has been sent in this trip session.\n$last")
         addCard("ALERT RULES", "First alert: ${prefs.getInt(KEY_THRESHOLD, DEFAULT_THRESHOLD_MINUTES)} minutes or less.\nDuplicate protection: one alert per current session.\nGPS proximity: unavailable until an authorized vehicle feed is connected.")
+        val history = try {
+            JSONArray(prefs.getString(KEY_ALERT_HISTORY, "[]") ?: "[]")
+        } catch (_: Exception) {
+            JSONArray()
+        }
+        if (history.length() == 0) {
+            addCard("RECENT ALERT HISTORY", "No approaching alerts have been recorded on this device yet.")
+        } else {
+            addLabel("RECENT ALERT HISTORY")
+            for (index in 0 until minOf(history.length(), 20)) {
+                val item = history.optJSONObject(index) ?: continue
+                val minutes = item.optInt("minutes", -1)
+                val timestamp = item.optLong("timestamp", 0L)
+                val time = if (timestamp > 0L) DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(timestamp)) else "Time unavailable"
+                addCard("CAB APPROACHING ALERT", "ETA at alert: ${minutes.coerceAtLeast(0)} min\\n$time")
+            }
+        }
         pageBody.addActionButton("Reset alert state for next trip", secondary = true) {
             prefs.edit().putBoolean(KEY_ALERT_SENT, false)
                 .putString(KEY_MONITOR_STATE, "Alert state manually reset · Ready for next trip").apply()
@@ -370,7 +388,7 @@ class MainActivity : AppCompatActivity() {
         const val KEY_ALERT_SENT = "alert_sent_for_trip"
         const val KEY_LAST_ETA = "last_eta_minutes"
         const val KEY_LAST_ETA_AT = "last_eta_detected_at"
-        const val KEY_MONITOR_STATE = "monitor_state"
+        const val KEY_MONITOR_STATE = "monitor_state"\n        const val KEY_ALERT_HISTORY = "alert_history"
 
         private const val CANVAS = 0xFFF3F6FB.toInt()
         private const val WHITE = 0xFFFFFFFF.toInt()
