@@ -15,10 +15,12 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import org.json.JSONArray
 import java.text.DateFormat
@@ -29,6 +31,7 @@ class MainActivity : AppCompatActivity() {
     private val prefs by lazy { getSharedPreferences(PREFS_NAME, MODE_PRIVATE) }
     private lateinit var pageBody: LinearLayout
     private var selectedPage = "home"
+    private var darkModeEnabled = false
 
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -38,6 +41,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        darkModeEnabled = prefs.getBoolean(KEY_DARK_MODE, false)
+        applyNightMode()
         setContentView(buildShell())
         requestNotificationPermissionIfNeeded()
         renderPage()
@@ -51,25 +56,25 @@ class MainActivity : AppCompatActivity() {
     private fun buildShell(): View {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(CANVAS)
+            setBackgroundColor(canvasColor)
         }
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(20), dp(16), dp(20), dp(16))
-            setBackgroundColor(WHITE)
+            setBackgroundColor(surfaceColor)
         }
         val brand = TextView(this).apply {
             text = "CAB ALERT"
             textSize = 19f
-            setTextColor(NAVY)
+            setTextColor(primaryTextColor)
             typeface = Typeface.DEFAULT_BOLD
             letterSpacing = 0.08f
         }
         val subtitle = TextView(this).apply {
             text = "  EMPLOYEE COMPANION"
             textSize = 9f
-            setTextColor(MUTED)
+            setTextColor(secondaryTextColor)
             typeface = Typeface.DEFAULT_BOLD
         }
         header.addView(brand)
@@ -88,7 +93,7 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             setPadding(dp(4), dp(7), dp(4), dp(7))
-            setBackgroundColor(WHITE)
+            setBackgroundColor(surfaceColor)
         }
         listOf(
             "home" to "⌂\nHome",
@@ -224,6 +229,19 @@ class MainActivity : AppCompatActivity() {
         addLabel("PERSONAL CONTROLS")
         addHeading("Preferences")
         addParagraph("Configure alerts and check device permissions.")
+        addCard("APPEARANCE", "Choose the colour mode that is comfortable for you.") {
+            val toggle = Switch(this@MainActivity).apply {
+                text = "Dark mode"
+                setTextColor(primaryTextColor)
+                isChecked = darkModeEnabled
+                setOnCheckedChangeListener { _, checked ->
+                    darkModeEnabled = checked
+                    prefs.edit().putBoolean(KEY_DARK_MODE, checked).apply()
+                    applyNightMode()
+                }
+            }
+            addView(toggle, LinearLayout.LayoutParams(-1, dp(48)))
+        }
         addCard("FIRST APPROACHING ALERT", "Default is 5 minutes. Choose when Cab Alert should notify you.") {
             val input = EditText(this@MainActivity).apply {
                 inputType = android.text.InputType.TYPE_CLASS_NUMBER
@@ -256,7 +274,7 @@ class MainActivity : AppCompatActivity() {
         pageBody.addView(TextView(this).apply {
             this.text = text
             textSize = 10f
-            setTextColor(BLUE)
+            setTextColor(accentColor)
             typeface = Typeface.DEFAULT_BOLD
             letterSpacing = 0.14f
         }, marginParams(bottom = 6))
@@ -266,7 +284,7 @@ class MainActivity : AppCompatActivity() {
         pageBody.addView(TextView(this).apply {
             this.text = text
             textSize = 27f
-            setTextColor(NAVY)
+            setTextColor(primaryTextColor)
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
         }, marginParams(bottom = 5))
     }
@@ -275,7 +293,7 @@ class MainActivity : AppCompatActivity() {
         pageBody.addView(TextView(this).apply {
             this.text = text
             textSize = 13f
-            setTextColor(MUTED)
+            setTextColor(secondaryTextColor)
         }, marginParams(bottom = 18))
     }
 
@@ -283,19 +301,19 @@ class MainActivity : AppCompatActivity() {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(17), dp(16), dp(17), dp(16))
-            background = rounded(WHITE, dp(17), BORDER)
+            background = rounded(surfaceColor, dp(17), borderColor)
         }
         card.addView(TextView(this).apply {
             text = title
             textSize = 10f
-            setTextColor(MUTED)
+            setTextColor(secondaryTextColor)
             typeface = Typeface.DEFAULT_BOLD
             letterSpacing = 0.1f
         }, marginParams(bottom = 9))
         card.addView(TextView(this).apply {
             text = body
             textSize = 14f
-            setTextColor(NAVY)
+            setTextColor(primaryTextColor)
             setLineSpacing(dp(3).toFloat(), 1f)
         })
         extra?.invoke(card)
@@ -306,7 +324,7 @@ class MainActivity : AppCompatActivity() {
         addView(TextView(this@MainActivity).apply {
             text = "$label  ·  $value"
             textSize = 12f
-            setTextColor(MUTED)
+            setTextColor(secondaryTextColor)
         }, marginParams(top = 7))
     }
 
@@ -315,8 +333,8 @@ class MainActivity : AppCompatActivity() {
             text = label
             isAllCaps = false
             textSize = 13f
-            setTextColor(if (secondary) BLUE else WHITE)
-            background = rounded(if (secondary) PALE_BLUE else BLUE, dp(12), null)
+            setTextColor(if (secondary) accentColor else surfaceColor)
+            background = rounded(if (secondary) paleAccentColor else accentColor, dp(12), null)
             setPadding(dp(12), dp(4), dp(12), dp(4))
             setOnClickListener { action() }
         }
@@ -371,6 +389,20 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun applyNightMode() {
+        AppCompatDelegate.setDefaultNightMode(
+            if (darkModeEnabled) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
+        )
+    }
+
+    private val canvasColor: Int get() = if (darkModeEnabled) DARK_CANVAS else LIGHT_CANVAS
+    private val surfaceColor: Int get() = if (darkModeEnabled) DARK_SURFACE else LIGHT_SURFACE
+    private val primaryTextColor: Int get() = if (darkModeEnabled) DARK_TEXT else LIGHT_TEXT
+    private val secondaryTextColor: Int get() = if (darkModeEnabled) DARK_MUTED else LIGHT_MUTED
+    private val accentColor: Int get() = if (darkModeEnabled) DARK_BLUE else LIGHT_BLUE
+    private val paleAccentColor: Int get() = if (darkModeEnabled) DARK_PALE_BLUE else LIGHT_PALE_BLUE
+    private val borderColor: Int get() = if (darkModeEnabled) DARK_BORDER else LIGHT_BORDER
+
     private fun marginParams(top: Int = 0, bottom: Int = 0, height: Int = -2) =
         LinearLayout.LayoutParams(-1, height).apply {
             topMargin = dp(top)
@@ -396,13 +428,21 @@ class MainActivity : AppCompatActivity() {
         const val KEY_LAST_ETA_AT = "last_eta_detected_at"
         const val KEY_MONITOR_STATE = "monitor_state"
         const val KEY_ALERT_HISTORY = "alert_history"
+        const val KEY_DARK_MODE = "dark_mode"
 
-        private const val CANVAS = 0xFFF3F6FB.toInt()
-        private const val WHITE = 0xFFFFFFFF.toInt()
-        private const val NAVY = 0xFF172235.toInt()
-        private const val MUTED = 0xFF718096.toInt()
-        private const val BLUE = 0xFF315EFB.toInt()
-        private const val PALE_BLUE = 0xFFEAF0FF.toInt()
-        private const val BORDER = 0xFFE5EAF1.toInt()
+        private const val LIGHT_CANVAS = 0xFFF3F6FB.toInt()
+        private const val DARK_CANVAS = 0xFF0D1523.toInt()
+        private const val LIGHT_SURFACE = 0xFFFFFFFF.toInt()
+        private const val DARK_SURFACE = 0xFF142033.toInt()
+        private const val LIGHT_TEXT = 0xFF172235.toInt()
+        private const val DARK_TEXT = 0xFFEAF0F8.toInt()
+        private const val LIGHT_MUTED = 0xFF718096.toInt()
+        private const val DARK_MUTED = 0xFF9BAAC0.toInt()
+        private const val LIGHT_BLUE = 0xFF315EFB.toInt()
+        private const val DARK_BLUE = 0xFF88A0FF.toInt()
+        private const val LIGHT_PALE_BLUE = 0xFFEAF0FF.toInt()
+        private const val DARK_PALE_BLUE = 0xFF202E4C.toInt()
+        private const val LIGHT_BORDER = 0xFFE5EAF1.toInt()
+        private const val DARK_BORDER = 0xFF2A3A51.toInt()
     }
 }
