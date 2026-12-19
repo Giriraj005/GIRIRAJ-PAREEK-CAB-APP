@@ -216,8 +216,8 @@ class MainActivity : AppCompatActivity() {
             "\nRoutematic Employee: ${if (isRoutematicInstalled()) "Installed" else "Not detected"}" +
             "\nNotifications: ${if (notificationsEnabled()) "Allowed" else "Blocked"}"
         addCard("DEVICE READINESS", readiness)
-        addActionButton("Open Accessibility settings") { openAccessibilitySettings() }
-        if (!notificationsEnabled()) addActionButton("Enable notifications") { requestNotificationPermissionIfNeeded() }
+        pageBody.addActionButton("Open Accessibility settings") { openAccessibilitySettings() }
+        if (!notificationsEnabled()) pageBody.addActionButton("Enable notifications") { requestNotificationPermissionIfNeeded() }
         addCard("PRIVACY", "Visible ETA text is processed locally on this device. Cab Alert does not need your Routematic password. Live GPS remains disabled until a permitted vehicle-location source is verified.")
     }
 
