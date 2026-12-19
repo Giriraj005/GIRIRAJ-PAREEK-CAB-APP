@@ -190,7 +190,8 @@ class MainActivity : AppCompatActivity() {
         val etaAt = prefs.getLong(KEY_LAST_ETA_AT, 0L)
         val last = if (eta < 0) "No ETA has been captured yet." else {
             val time = if (etaAt > 0L) DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(etaAt)) else "unknown time"
-            "Last captured ETA: $eta minutes at $time."
+            val freshness = if (etaAt > 0L && System.currentTimeMillis() - etaAt > 120_000L) "STALE" else "Freshness not verified"
+            "Last captured ETA: $eta minutes at $time · $freshness."
         }
         addCard("CURRENT TRIP ALERT", if (sent) "Approaching alert has already been sent for this trip session.\n$last" else "No approaching alert has been sent in this trip session.\n$last")
         addCard("ALERT RULES", "First alert: ${prefs.getInt(KEY_THRESHOLD, DEFAULT_THRESHOLD_MINUTES)} minutes or less.\nDuplicate protection: one alert per current session.\nGPS proximity: unavailable until an authorized vehicle feed is connected.")
