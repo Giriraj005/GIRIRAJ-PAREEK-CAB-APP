@@ -64,7 +64,12 @@ class CabAccessibilityService : AccessibilityService() {
     }
 
     private fun findEtaMinutes(text: String): Int? {
-        for (pattern in etaPatterns) {
+        val hasArrivalContext = listOf("eta", "cab", "vehicle", "driver", "pickup", "arriv", "approach")
+            .any { keyword -> text.contains(keyword) }
+        for ((index, pattern) in etaPatterns.withIndex()) {
+            // Generic "X minutes away" and "in X minutes" phrases are accepted only
+            // when the screen also contains transport/arrival context.
+            if (index >= 2 && !hasArrivalContext) continue
             val matcher = pattern.matcher(text)
             if (matcher.find()) return matcher.group(1)?.toIntOrNull()?.takeIf { it in 0..180 }
         }
