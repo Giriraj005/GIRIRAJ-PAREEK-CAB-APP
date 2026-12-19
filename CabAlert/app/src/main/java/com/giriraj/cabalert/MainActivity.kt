@@ -181,7 +181,7 @@ class MainActivity : AppCompatActivity() {
         }
         addCard("CURRENT TRIP ALERT", if (sent) "Approaching alert has already been sent for this trip session.\n$last" else "No approaching alert has been sent in this trip session.\n$last")
         addCard("ALERT RULES", "First alert: ${prefs.getInt(KEY_THRESHOLD, DEFAULT_THRESHOLD_MINUTES)} minutes or less.\nDuplicate protection: one alert per current session.\nGPS proximity: unavailable until an authorized vehicle feed is connected.")
-        addActionButton("Reset alert state for next trip", secondary = true) {
+        pageBody.addActionButton("Reset alert state for next trip", secondary = true) {
             prefs.edit().putBoolean(KEY_ALERT_SENT, false)
                 .putString(KEY_MONITOR_STATE, "Alert state manually reset · Ready for next trip").apply()
             toast("Alert state reset.")
@@ -200,7 +200,7 @@ class MainActivity : AppCompatActivity() {
                 setText(prefs.getInt(KEY_THRESHOLD, DEFAULT_THRESHOLD_MINUTES).toString())
                 hint = "Minutes (1–60)"
             }
-            pageBody.addView(input, LinearLayout.LayoutParams(-1, dp(54)))
+            addView(input, LinearLayout.LayoutParams(-1, dp(54)))
             addActionButton("Save threshold") {
                 val value = input.text.toString().toIntOrNull()
                 if (value == null || value !in 1..60) {
@@ -279,8 +279,8 @@ class MainActivity : AppCompatActivity() {
         }, marginParams(top = 7))
     }
 
-    private fun addActionButton(label: String, secondary: Boolean = false, action: () -> Unit) {
-        val button = Button(this).apply {
+    private fun LinearLayout.addActionButton(label: String, secondary: Boolean = false, action: () -> Unit) {
+        val button = Button(this@MainActivity).apply {
             text = label
             isAllCaps = false
             textSize = 13f
@@ -289,7 +289,7 @@ class MainActivity : AppCompatActivity() {
             setPadding(dp(12), dp(4), dp(12), dp(4))
             setOnClickListener { action() }
         }
-        pageBody.addView(button, marginParams(top = 11, height = 48))
+        addView(button, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(11) })
     }
 
     private fun updateNavigation() {
