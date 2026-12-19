@@ -388,7 +388,8 @@ class MainActivity : AppCompatActivity() {
         const val KEY_ALERT_SENT = "alert_sent_for_trip"
         const val KEY_LAST_ETA = "last_eta_minutes"
         const val KEY_LAST_ETA_AT = "last_eta_detected_at"
-        const val KEY_MONITOR_STATE = "monitor_state"\n        const val KEY_ALERT_HISTORY = "alert_history"
+        const val KEY_MONITOR_STATE = "monitor_state"
+        const val KEY_ALERT_HISTORY = "alert_history"
 
         private const val CANVAS = 0xFFF3F6FB.toInt()
         private const val WHITE = 0xFFFFFFFF.toInt()
