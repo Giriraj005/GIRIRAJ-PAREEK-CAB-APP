@@ -2,7 +2,6 @@ package com.giriraj.cabalert
 
 import android.Manifest
 import android.app.NotificationManager
-import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Typeface
@@ -13,7 +12,6 @@ import android.location.LocationManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
@@ -27,6 +25,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
+import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import org.json.JSONArray
 import java.text.DateFormat
@@ -183,11 +182,10 @@ class MainActivity : AppCompatActivity() {
             addStatusLine("Alert stages", "15 → 5 → 3 → 1 minutes")
             addStatusLine("Alert this trip", if (prefs.getBoolean(KEY_ALERT_SENT, false)) "Already sent" else "Not sent")
         }
-        val monitoringSummary = "Accessibility: ${if (isAccessibilityServiceEnabled()) "Enabled" else "Needs setup"}" +
+        val monitoringSummary = "ETA input: Manual" +
             "\nRoutematic Employee: ${if (isRoutematicInstalled()) "Installed" else "Not detected"}" +
             "\nNotifications: ${if (notificationsEnabled()) "Allowed" else "Blocked"}"
         addCard("MONITORING READINESS", monitoringSummary) {
-            if (!isAccessibilityServiceEnabled()) addActionButton("Enable monitoring") { openAccessibilitySettings() }
             if (isRoutematicInstalled()) addActionButton("Open Routematic Employee", secondary = true) { openRoutematic() }
         }
         addCard("LIVE VEHICLE LOCATION", "Not connected. Vehicle GPS needs an authorized cab-location feed. Your phone's GPS is not the cab's GPS.")
@@ -195,6 +193,37 @@ class MainActivity : AppCompatActivity() {
             addActionButton("Enable monitoring") { openAccessibilitySettings() }
             addActionButton("Open Routematic Employee", secondary = true) { openRoutematic() }
         }
+    }
+
+
+    private fun saveManualEta(minutes: Int) {
+        val now = System.currentTimeMillis()
+        val sent = prefs.getString("sent_alert_stages", "").orEmpty()
+            .split(",").mapNotNull(String::toIntOrNull).toSet()
+        val stage = AlertStageEvaluator.nextStage(minutes, sent)
+        prefs.edit().putInt(KEY_LAST_ETA, minutes).putLong(KEY_LAST_ETA_AT, now)
+            .putString(KEY_MONITOR_STATE, "Manual ETA entered by employee · Not an automatic Routematic feed").apply()
+        if (stage != null && notificationsEnabled()) {
+            val manager = getSystemService(NotificationManager::class.java)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                manager.createNotificationChannel(android.app.NotificationChannel("cab_alert_manual", "Cab Arrival Alerts", NotificationManager.IMPORTANCE_HIGH))
+            }
+            val notification = NotificationCompat.Builder(this, "cab_alert_manual")
+                .setSmallIcon(R.drawable.ic_cab_alert_notification)
+                .setContentTitle("Cab approaching · $stage-minute alert")
+                .setContentText("You entered an ETA of $minutes minute(s). Check Routematic for the latest arrival time.")
+                .setPriority(NotificationCompat.PRIORITY_HIGH).setAutoCancel(true).build()
+            NotificationManagerCompat.from(this).notify(2100 + stage, notification)
+            val updated = sent + AlertStageEvaluator.stagesToMarkSent(stage)
+            prefs.edit().putString("sent_alert_stages", updated.sortedDescending().joinToString(","))
+                .putBoolean(KEY_ALERT_SENT, true).apply()
+            toast("$stage-minute alert sent. Update ETA again as it changes.")
+        } else if (stage != null) {
+            toast("ETA saved, but notifications are disabled.")
+        } else {
+            toast("Manual ETA saved. No new alert stage is due yet.")
+        }
+        renderPage()
     }
 
     private fun renderTrips() {
@@ -431,12 +460,11 @@ class MainActivity : AppCompatActivity() {
             addStatusLine("3 minutes", "Cab close")
             addStatusLine("1 minute", "Boarding soon")
         }
-        val readiness = "Accessibility monitoring: ${if (isAccessibilityServiceEnabled()) "Enabled" else "Needs setup"}" +
+        val readiness = "ETA input: Manual" +
             "\nRoutematic Employee: ${if (isRoutematicInstalled()) "Installed" else "Not detected"}" +
             "\nNotifications: ${if (notificationsEnabled()) "Allowed" else "Blocked"}"
         addCard("DEVICE READINESS", readiness)
         addCard("CLOUD SYNC", prefs.getString(CabAlertCloudSync.KEY_STATUS, "Waiting for Firebase sync") ?: "Waiting for Firebase sync")
-        pageBody.addActionButton("Open Accessibility settings") { openAccessibilitySettings() }
         if (!notificationsEnabled()) pageBody.addActionButton("Enable notifications") { requestNotificationPermissionIfNeeded() }
         val signedInEmail = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.email ?: "Signed in"
         addCard("CAB ALERT ACCOUNT", signedInEmail) {
@@ -538,16 +566,6 @@ class MainActivity : AppCompatActivity() {
         val intent = packageManager.getLaunchIntentForPackage(EMPLOYEE_PACKAGE)
         if (intent != null) startActivity(intent)
         else toast("Routematic Employee is not installed on this device.")
-    }
-
-    private fun openAccessibilitySettings() {
-        startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-    }
-
-    private fun isAccessibilityServiceEnabled(): Boolean {
-        val expected = ComponentName(this, CabAccessibilityService::class.java).flattenToString()
-        val enabled = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
-        return enabled.split(':').any { it.equals(expected, ignoreCase = true) }
     }
 
     private fun isRoutematicInstalled(): Boolean {
