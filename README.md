@@ -38,3 +38,22 @@ See [Installation and device testing](docs/INSTALLATION_AND_DEVICE_TESTING.md).
 
 ## Privacy and scope
 Cab Alert does not replace Routematic, collect Routematic passwords, or perform booking, cancellation, employee check-in/check-out, Safe Drop or Silent Panic actions. Accessibility text is processed locally and is not uploaded. Live GPS must remain disabled until its source and permitted use are verified.
+
+## Public release status (2026-12-20)
+
+This repository and its GitHub Pages preview are public. The preview is a UI/demo surface, not a production-connected service. The Android project currently builds as a testable prototype; it is not yet the fully approved cloud-backed product.
+
+### Approved next release scope
+- Firebase email/password registration, verified email, login, password reset and sign-out.
+- User-owned cloud profile and three independent editable locations: Home, Routematic pickup pin and actual boarding point.
+- Manual pickup-stop ordering with automatic detection only when an authorized source is verified.
+- Alert stages at 15, 5, 3 and 1 minutes, deduplicated by stable trip ID and calculated for the actual boarding point.
+- Live cab location only from an authorized, fresh, trip-associated vehicle feed.
+
+### Release blockers — do not treat as complete
+- No verified Firebase Android app configuration (google-services.json) or reviewed Firestore rules are present in this repository. The existing Apni Library Firebase project must be verified before linking; its unrelated collections and rules must not be changed.
+- No authorized Routematic vehicle-location or trip/roster API contract is available in this repository.
+- Current Android ETA parsing reads visible Routematic text locally. It cannot prove that the displayed ETA is for the employee's actual boarding point.
+- Firebase account flows, cloud sync, location editor, pickup-sequence manager and the staged alert engine are not yet implemented.
+
+Use the latest successful GitHub Actions Build Cab Alert APK run for the current prototype only. Do not distribute it as the completed production release until the blockers above are resolved and device tests pass.
