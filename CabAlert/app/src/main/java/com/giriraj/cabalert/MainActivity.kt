@@ -215,6 +215,18 @@ class MainActivity : AppCompatActivity() {
         addLocationEditor("HOME", "home", "Home gate", "26.9726425", "75.7464516")
         addLocationEditor("ROUTEMATIC PICKUP PIN", "routematic", "Configured Routematic pin", "26.973020", "75.750520")
         addLocationEditor("ACTUAL CAB BOARDING", "boarding", "Where you actually board", "26.9722573", "75.7511029")
+        addCard("THREE-POINT WALKING MAP", "Compare the route from Home to the Routematic configured pin and then to your actual boarding point. The map opens in Google Maps using your currently saved coordinates.") {
+            addActionButton("Open all three points on map") {
+                val homeLat = prefs.getString("place_home_lat", "26.9726425")
+                val homeLon = prefs.getString("place_home_lon", "75.7464516")
+                val routeLat = prefs.getString("place_routematic_lat", "26.973020")
+                val routeLon = prefs.getString("place_routematic_lon", "75.750520")
+                val boardLat = prefs.getString("place_boarding_lat", "26.9722573")
+                val boardLon = prefs.getString("place_boarding_lon", "75.7511029")
+                val url = "https://www.google.com/maps/dir/?api=1&origin=$homeLat,$homeLon&destination=$boardLat,$boardLon&waypoints=$routeLat,$routeLon&travelmode=walking"
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            }
+        }
         addCard("PICKUP SEQUENCE", "Edit the order manually whenever the roster changes. Keep one stop per line in route order. This is your saved preferred sequence, not a live verified Routematic roster.") {
             val defaults = listOf(
                 "1 | First pickup | 26.980555,75.746079",
