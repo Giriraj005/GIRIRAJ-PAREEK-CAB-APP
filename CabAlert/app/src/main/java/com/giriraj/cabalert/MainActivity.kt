@@ -174,6 +174,11 @@ class MainActivity : AppCompatActivity() {
             }
             "Last detected ETA: $eta min · $freshness"
         }
+        addCard("CAB ARRIVAL · ROUTEMATIC ETA", if (eta < 0) "Waiting for a readable arrival time" else "$eta min") {
+            addStatusLine("Last detected", etaText)
+            addStatusLine("Monitoring", prefs.getString(KEY_MONITOR_STATE, "Waiting for Routematic") ?: "Waiting for Routematic")
+            addStatusLine("Alert stages", "15 → 5 → 3 → 1 minutes")
+        }
         addCard("ARRIVAL MONITORING", etaText + "\n" + (prefs.getString(KEY_MONITOR_STATE, "Monitoring is waiting for Routematic") ?: "Monitoring is waiting for Routematic")) {
             addStatusLine("Alert stages", "15 → 5 → 3 → 1 minutes")
             addStatusLine("Alert this trip", if (prefs.getBoolean(KEY_ALERT_SENT, false)) "Already sent" else "Not sent")
@@ -512,6 +517,7 @@ class MainActivity : AppCompatActivity() {
             val active = page == selectedPage
             item.isSelected = active
             item.setTextColor(if (active) accentColor else secondaryTextColor)
+            item.background = rounded(if (active) paleAccentColor else surfaceColor, dp(10), null)
             item.typeface = if (active) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
         }
     }
