@@ -62,8 +62,8 @@ class MainActivity : AppCompatActivity() {
         requestNotificationPermissionIfNeeded()
         renderPage()
         CabAlertCloudSync.syncFromCloud(this) { success, message ->
-            if (success) runOnUiThread { renderPage() }
-            else prefs.edit().putString(CabAlertCloudSync.KEY_STATUS, message).apply()
+            if (!success) prefs.edit().putString(CabAlertCloudSync.KEY_STATUS, message).apply()
+            runOnUiThread { renderPage() }
         }
     }
 
