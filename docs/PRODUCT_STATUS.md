@@ -71,3 +71,27 @@ Cab Alert is an employee-side Android companion for the Routematic Employee app 
 - Approved alert ladder: first alert 15 minutes before arrival at the actual boarding point, then 5, 3 and 1 minute stages.
 - These are requirements, not claims of completed implementation. Authentication, Firestore integration, location editor, sequence manager and the live vehicle feed remain unverified/not implemented.
 - Existing Apni Library Firebase project reuse is conditional on verifying the actual Firebase project configuration and security rules. Do not alter existing collections or rules without reviewing them.
+
+
+## Implementation update — Firebase foundation and employee app screens
+
+Implemented on branch `feature/firebase-email-auth` (not yet merged into main):
+
+- Firebase Android app configuration for package `com.giriraj.cabalert`.
+- Email/password registration and login, email verification, resend verification, password reset, and sign-out UI.
+- Firebase Authentication and Firestore SDK wiring.
+- New employee dashboard navigation and saved-place editor.
+- Separate Home, Routematic configured pickup, and actual boarding point fields.
+- Manual coordinate editing, map handoff, and opt-in phone-GPS capture for saved places.
+- Editable pickup sequence, saved locally and queued to the authenticated user's Firestore namespace.
+- Staged alert evaluator and service logic for 15, 5, 3, and 1-minute stages, with duplicate-stage suppression and unit tests.
+- Additive, UID-scoped Firestore rules extension documented in `docs/FIRESTORE_CAB_ALERT_RULES.md`.
+
+Not yet verified / still blocked:
+
+- Android build and APK artifact for the latest commit are awaiting GitHub Actions.
+- Firebase Console Email/Password provider must be enabled by the project owner.
+- The additive Firestore rules block must be reviewed and deployed in Firebase Console before cloud reads/writes can succeed. Existing Apni Library rules were not modified.
+- Live Routematic trip/roster/vehicle feed is not connected. Accessibility text is only a best-effort visible ETA source; it cannot prove the ETA refers to the actual boarding point.
+- No driver GPS is fabricated. Live map tracking remains unavailable until an authorized vehicle feed is identified.
+- Multi-device real-time listeners, push notifications, route-aware sequence detection, and device QA remain pending.

@@ -1,0 +1,5 @@
+{
+  "project_info": {"project_number":"364401883193","firebase_url":"https://giriraj-pareek-default-rtdb.firebaseio.com","project_id":"giriraj-pareek","storage_bucket":"giriraj-pareek.firebasestorage.app"},
+  "client": [{"client_info":{"mobilesdk_app_id":"1:364401883193:android:b929fc1f6c658942c235e8","android_client_info":{"package_name":"com.giriraj.cabalert"}},"oauth_client":[{"client_id":"364401883193-r18kqp68osinnpoh6psq3ju75sq1gcse.apps.googleusercontent.com","client_type":3}],"api_key":[{"current_key":"AIzaSyDZUQQlZ8DOPfOfoi9yb_eJlYhvQTEAZgw"}],"services":{"appinvite_service":{"other_platform_oauth_client":[{"client_id":"364401883193-r18kqp68osinnpoh6psq3ju75sq1gcse.apps.googleusercontent.com","client_type":3}]}}}],
+  "configuration_version":"1"
+}
