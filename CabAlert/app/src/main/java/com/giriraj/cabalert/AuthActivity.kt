@@ -24,12 +24,11 @@ class AuthActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (auth.currentUser?.isEmailVerified == true) {
+        if (auth.currentUser != null) {
             openApp()
             return
         }
         buildScreen()
-        if (auth.currentUser != null) showVerificationState()
     }
 
     private fun buildScreen() {
@@ -81,7 +80,6 @@ class AuthActivity : AppCompatActivity() {
         addButton("Log in") { login() }
         addButton("Create account", secondary = true) { register() }
         addButton("Forgot password? Send reset email", secondary = true) { resetPassword() }
-        addButton("I've verified my email — check again", secondary = true) { checkVerification() }
         scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
@@ -98,15 +96,8 @@ class AuthActivity : AppCompatActivity() {
                 showMessage(friendlyError(task.exception))
                 return@addOnCompleteListener
             }
-            val user = auth.currentUser
-            user?.reload()?.addOnCompleteListener(this) {
-                setBusy(false)
-                if (auth.currentUser?.isEmailVerified == true) openApp()
-                else showVerificationState()
-            } ?: run {
-                setBusy(false)
-                showVerificationState()
-            }
+            setBusy(false)
+            openApp()
         }
     }
 
@@ -125,18 +116,8 @@ class AuthActivity : AppCompatActivity() {
                 showMessage(friendlyError(task.exception))
                 return@addOnCompleteListener
             }
-            auth.currentUser?.sendEmailVerification()?.addOnCompleteListener(this) { mailTask ->
-                setBusy(false)
-                val message = if (mailTask.isSuccessful) {
-                    "Verification email sent to $email. Open it, verify your address, then tap the check button here."
-                } else {
-                    "Account created, but the verification email could not be sent. Check your connection and tap resend."
-                }
-                showVerificationState(message)
-            } ?: run {
-                setBusy(false)
-                showMessage("Account created. Please log in and verify your email.")
-            }
+            setBusy(false)
+            openApp()
         }
     }
 
@@ -152,43 +133,6 @@ class AuthActivity : AppCompatActivity() {
             showMessage(if (task.isSuccessful) {
                 "If an account exists for this address, a password reset email has been sent."
             } else friendlyError(task.exception))
-        }
-    }
-
-    private fun checkVerification() {
-        val user = auth.currentUser
-        if (user == null) {
-            showMessage("Log in with your email and password first, then check verification.")
-            return
-        }
-        setBusy(true)
-        user.reload().addOnCompleteListener(this) { task ->
-            setBusy(false)
-            if (!task.isSuccessful) showMessage(friendlyError(task.exception))
-            else if (auth.currentUser?.isEmailVerified == true) openApp()
-            else showVerificationState("Your email is not verified yet. Check your inbox or spam folder.")
-        }
-    }
-
-    private fun showVerificationState(message: String? = null) {
-        emailInput.setText(auth.currentUser?.email.orEmpty())
-        passwordInput.setText("")
-        showMessage(message ?: "Verify your email using the link sent to your inbox. Then tap the check button.")
-        if ((0 until content.childCount).none {
-                (content.getChildAt(it) as? Button)?.text == "Resend verification email"
-            }) {
-            addButton("Resend verification email", secondary = true) {
-                val user = auth.currentUser
-                if (user == null) {
-                    showMessage("Log in first to resend the verification email.")
-                } else {
-                    setBusy(true)
-                    user.sendEmailVerification().addOnCompleteListener(this) { task ->
-                        setBusy(false)
-                        showMessage(if (task.isSuccessful) "Verification email sent again." else friendlyError(task.exception))
-                    }
-                }
-            }
         }
     }
 
