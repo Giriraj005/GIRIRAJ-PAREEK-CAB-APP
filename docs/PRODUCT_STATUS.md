@@ -8,7 +8,7 @@ Cab Alert is an employee-side Android companion for the Routematic Employee app 
 - Native light/dark appearance preference with separate night resource colours.
 - Trips and roster screens explicitly show unavailable states until an authorized data source is connected; no sample trip or fake vehicle data is presented as live.
 - Android dashboard showing accessibility-monitoring status, Routematic installation status, notification permission, last captured ETA, and alert state.
-- Configurable first-alert threshold; default is 5 minutes.
+- Configurable first-alert threshold exists; current app default is 5 minutes and must be changed to the newly approved 15-minute default.
 - Accessibility-based ETA parsing for common arrival/ETA phrases.
 - Persistent one-alert-per-trip-session flag so screen refreshes and service restarts do not repeatedly notify.
 - Local rolling history of the latest 20 approaching alerts, displayed in Alert Centre.
@@ -62,3 +62,12 @@ Cab Alert is an employee-side Android companion for the Routematic Employee app 
 - Quick-access dashboard rows now respond to Enter and Space as well as pointer activation.
 
 - Tightened clock-time matching so a generic scheduled pickup time is not mistaken for an arrival ETA; explicit ETA/arrival wording is required, with regression tests for unrelated shift times and pickup schedules.
+
+
+## Product decisions recorded (2026-12-20)
+- Approved account method: Firebase email + password, with email verification and password reset.
+- Approved location model: each user manages Home, Routematic configured pickup pin, and Actual Boarding Location independently; support GPS capture, map pin editing and manual coordinates.
+- Approved pickup sequence: automatic detection when an authorized reliable source exposes it, plus manual editing/reordering and override.
+- Approved alert ladder: first alert 15 minutes before arrival at the actual boarding point, then 5, 3 and 1 minute stages.
+- These are requirements, not claims of completed implementation. Authentication, Firestore integration, location editor, sequence manager and the live vehicle feed remain unverified/not implemented.
+- Existing Apni Library Firebase project reuse is conditional on verifying the actual Firebase project configuration and security rules. Do not alter existing collections or rules without reviewing them.
