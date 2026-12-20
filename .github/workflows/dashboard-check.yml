@@ -1,4 +1,4 @@
-name: Validate Cab Alert dashboard
+name: Validate Cab Alert PWA
 
 on:
   pull_request:
@@ -15,15 +15,20 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-      - name: Check inline dashboard JavaScript
+      - name: Validate PWA files
         run: |
+          test -s index.html
+          test -s app.js
+          test -s styles.css
+          test -s manifest.webmanifest
+          test -s sw.js
+          node --check app.js
+          node --check sw.js
           python3 - <<'PY'
           from pathlib import Path
-          import re
           html = Path("index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script(?:\s[^>]*)?>(.*?)</script>", html, flags=re.S)
-          if not scripts:
-              raise SystemExit("No inline dashboard script found")
-          Path("/tmp/cab-alert-dashboard.js").write_text("\n".join(scripts), encoding="utf-8")
+          for required in ('./app.js', './styles.css', './manifest.webmanifest'):
+              if required not in html:
+                  raise SystemExit(f"Missing PWA asset reference: {required}")
+          print("Cab Alert PWA assets and JavaScript syntax validated.")
           PY
-          node --check /tmp/cab-alert-dashboard.js
