@@ -2,7 +2,8 @@ package com.giriraj.cabalert
 
 import android.Manifest
 import android.app.NotificationManager
-import android.content.ComponentName
+import android.app.AlarmManager
+import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Typeface
@@ -13,7 +14,6 @@ import android.location.LocationManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
@@ -183,18 +183,32 @@ class MainActivity : AppCompatActivity() {
             addStatusLine("Alert stages", "15 → 5 → 3 → 1 minutes")
             addStatusLine("Alert this trip", if (prefs.getBoolean(KEY_ALERT_SENT, false)) "Already sent" else "Not sent")
         }
-        val monitoringSummary = "Accessibility: ${if (isAccessibilityServiceEnabled()) "Enabled" else "Needs setup"}" +
-            "\nRoutematic Employee: ${if (isRoutematicInstalled()) "Installed" else "Not detected"}" +
-            "\nNotifications: ${if (notificationsEnabled()) "Allowed" else "Blocked"}"
-        addCard("MONITORING READINESS", monitoringSummary) {
-            if (!isAccessibilityServiceEnabled()) addActionButton("Enable monitoring") { openAccessibilitySettings() }
-            if (isRoutematicInstalled()) addActionButton("Open Routematic Employee", secondary = true) { openRoutematic() }
+        addCard("MANUAL ARRIVAL ETA", "Open Routematic and check the ETA shown for your actual boarding point. Enter the current minutes here. Cab Alert will schedule the 15, 5, 3 and 1 minute reminders on this phone.") {
+            val etaInput = EditText(this@MainActivity).apply {
+                hint = "Current ETA in minutes"
+                inputType = android.text.InputType.TYPE_CLASS_NUMBER
+                setSingleLine(true)
+                contentDescription = "Current cab arrival ETA in minutes"
+                setText(if (prefs.getInt(KEY_LAST_ETA, -1) >= 0) prefs.getInt(KEY_LAST_ETA, -1).toString() else "")
+            }
+            addView(etaInput, LinearLayout.LayoutParams(-1, dp(54)))
+            addActionButton("Start / update arrival alerts") {
+                val minutes = etaInput.text.toString().toIntOrNull()
+                if (minutes == null || minutes !in 0..240) {
+                    etaInput.error = "Enter an ETA from 0 to 240 minutes"
+                } else {
+                    startManualEtaAlerts(minutes)
+                }
+            }
+            addActionButton("Reset alerts for next trip", secondary = true) { resetManualAlerts() }
+            addStatusLine("ETA source", "Manual entry · not live tracking")
+            addStatusLine("Scheduled stages", "15 → 5 → 3 → 1 minutes")
+        }
+        addCard("MONITORING READINESS", "Routematic Employee: ${if (isRoutematicInstalled()) "Installed" else "Not detected"}\nNotifications: ${if (notificationsEnabled()) "Allowed" else "Blocked"}") {
+            if (isRoutematicInstalled()) addActionButton("Open Routematic Employee") { openRoutematic() }
+            if (!notificationsEnabled()) addActionButton("Enable notifications", secondary = true) { requestNotificationPermissionIfNeeded() }
         }
         addCard("LIVE VEHICLE LOCATION", "Not connected. Vehicle GPS needs an authorized cab-location feed. Your phone's GPS is not the cab's GPS.")
-        addCard("GET STARTED", "Enable monitoring, then open the Routematic Employee trip screen. ETA detection works only when supported trip text is visible to Android Accessibility.") {
-            addActionButton("Enable monitoring") { openAccessibilitySettings() }
-            addActionButton("Open Routematic Employee", secondary = true) { openRoutematic() }
-        }
     }
 
     private fun renderTrips() {
@@ -431,12 +445,10 @@ class MainActivity : AppCompatActivity() {
             addStatusLine("3 minutes", "Cab close")
             addStatusLine("1 minute", "Boarding soon")
         }
-        val readiness = "Accessibility monitoring: ${if (isAccessibilityServiceEnabled()) "Enabled" else "Needs setup"}" +
-            "\nRoutematic Employee: ${if (isRoutematicInstalled()) "Installed" else "Not detected"}" +
+        val readiness = "Routematic Employee: ${if (isRoutematicInstalled()) "Installed" else "Not detected"}" +
             "\nNotifications: ${if (notificationsEnabled()) "Allowed" else "Blocked"}"
         addCard("DEVICE READINESS", readiness)
         addCard("CLOUD SYNC", prefs.getString(CabAlertCloudSync.KEY_STATUS, "Waiting for Firebase sync") ?: "Waiting for Firebase sync")
-        pageBody.addActionButton("Open Accessibility settings") { openAccessibilitySettings() }
         if (!notificationsEnabled()) pageBody.addActionButton("Enable notifications") { requestNotificationPermissionIfNeeded() }
         val signedInEmail = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.email ?: "Signed in"
         addCard("CAB ALERT ACCOUNT", signedInEmail) {
@@ -446,7 +458,7 @@ class MainActivity : AppCompatActivity() {
                 finish()
             }
         }
-        addCard("PRIVACY", "Visible ETA text is processed locally on this device. Cab Alert does not need your Routematic password. Live GPS remains disabled until a permitted vehicle-location source is verified.")
+        addCard("PRIVACY", "ETA is entered manually from the Routematic screen. Cab Alert does not read Routematic screen content or need your Routematic password. Live GPS remains disabled until a permitted vehicle-location source is verified.")
     }
 
     private fun addLabel(text: String) {
@@ -534,20 +546,68 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun startManualEtaAlerts(minutes: Int) {
+        cancelScheduledAlerts()
+        val now = System.currentTimeMillis()
+        val stages = listOf(15, 5, 3, 1)
+        prefs.edit()
+            .putInt(KEY_LAST_ETA, minutes)
+            .putLong(KEY_LAST_ETA_AT, now)
+            .putBoolean(KEY_ALERT_SENT, false)
+            .putString(KEY_MONITOR_STATE, "Manual ETA set to $minutes minutes · staged reminders scheduled")
+            .putString(KEY_SENT_STAGES, "")
+            .apply()
+        val alarmManager = getSystemService(ALARM_SERVICE) as AlarmManager
+        var scheduled = 0
+        for (stage in stages) {
+            if (minutes < stage) continue
+            val triggerAt = now + (minutes - stage).coerceAtLeast(0) * 60_000L
+            val intent = Intent(this, EtaReminderReceiver::class.java)
+                .putExtra(EtaReminderReceiver.EXTRA_STAGE, stage)
+                .putExtra(EtaReminderReceiver.EXTRA_ETA, stage)
+            val pending = PendingIntent.getBroadcast(
+                this, stage, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
+            scheduled++
+        }
+        toast("$scheduled staged reminders scheduled. Android may deliver background alarms a little late.")
+        renderPage()
+    }
+
+    private fun cancelScheduledAlerts() {
+        val alarmManager = getSystemService(ALARM_SERVICE) as AlarmManager
+        for (stage in listOf(15, 5, 3, 1)) {
+            val intent = Intent(this, EtaReminderReceiver::class.java)
+            val pending = PendingIntent.getBroadcast(
+                this, stage, intent,
+                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+            )
+            if (pending != null) {
+                alarmManager.cancel(pending)
+                pending.cancel()
+            }
+        }
+    }
+
+    private fun resetManualAlerts() {
+        cancelScheduledAlerts()
+        prefs.edit()
+            .putBoolean(KEY_ALERT_SENT, false)
+            .putString(KEY_SENT_STAGES, "")
+            .putInt(KEY_LAST_ETA, -1)
+            .putLong(KEY_LAST_ETA_AT, 0L)
+            .putString(KEY_MONITOR_STATE, "Alert schedule reset · ready for next trip")
+            .apply()
+        toast("Scheduled alerts cancelled and reset.")
+        renderPage()
+    }
+
     private fun openRoutematic() {
         val intent = packageManager.getLaunchIntentForPackage(EMPLOYEE_PACKAGE)
         if (intent != null) startActivity(intent)
         else toast("Routematic Employee is not installed on this device.")
-    }
-
-    private fun openAccessibilitySettings() {
-        startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-    }
-
-    private fun isAccessibilityServiceEnabled(): Boolean {
-        val expected = ComponentName(this, CabAccessibilityService::class.java).flattenToString()
-        val enabled = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
-        return enabled.split(':').any { it.equals(expected, ignoreCase = true) }
     }
 
     private fun isRoutematicInstalled(): Boolean {
@@ -616,6 +676,7 @@ class MainActivity : AppCompatActivity() {
         const val KEY_LAST_ETA_AT = "last_eta_detected_at"
         const val KEY_MONITOR_STATE = "monitor_state"
         const val KEY_ALERT_HISTORY = "alert_history"
+        const val KEY_SENT_STAGES = "sent_alert_stages"
         const val KEY_DARK_MODE = "dark_mode"
 
         private const val LIGHT_CANVAS = 0xFFF3F6FB.toInt()
