@@ -1,7 +1,7 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {getFirestore,doc,getDoc,setDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-const firebaseConfig={apiKey:"AIzaSyDZUQQlZ8DOPfOfoi9yb_eJlYhvQTEAZgw",authDomain:"giriraj-pareek.firebaseapp.com",projectId:"giriraj-pareek",storageBucket:"giriraj-pareek.firebasestorage.app",messagingSenderId:"364401883193",appId:"1:364401883193:web:cabalert-pwa"};
+const firebaseConfig={apiKey:"AIzaSyCTGQXjZkzFjbi9hEeB6AlyK6Qp8pCiIEA",authDomain:"giriraj-pareek.firebaseapp.com",databaseURL:"https://giriraj-pareek-default-rtdb.firebaseio.com",projectId:"giriraj-pareek",storageBucket:"giriraj-pareek.firebasestorage.app",messagingSenderId:"364401883193",appId:"1:364401883193:web:63b8ec2bbd243388c235e8",measurementId:"G-YZ3GLQJYXZ"};
 const fb=initializeApp(firebaseConfig),auth=getAuth(fb),db=getFirestore(fb);
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const defaults={home:{label:"",latitude:null,longitude:null},routematic:{label:"",latitude:null,longitude:null},boarding:{label:"",latitude:null,longitude:null}};
