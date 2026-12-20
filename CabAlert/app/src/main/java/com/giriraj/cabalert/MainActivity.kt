@@ -200,8 +200,7 @@ class MainActivity : AppCompatActivity() {
             if (isRoutematicInstalled()) addActionButton("Open Routematic Employee", secondary = true) { openRoutematic() }
         }
         addCard("LIVE VEHICLE LOCATION", "Not connected. Vehicle GPS needs an authorized cab-location feed. Your phone's GPS is not the cab's GPS.")
-        addCard("GET STARTED", "Enable monitoring, then open the Routematic Employee trip screen. ETA detection works only when supported trip text is visible to Android Accessibility.") {
-            addActionButton("Enable monitoring") { openAccessibilitySettings() }
+        addCard("GET STARTED", "Open Routematic Employee, check the displayed ETA, then enter that number in Cab Alert. Update it as the ETA changes. Alerts are based only on the value you enter.") {
             addActionButton("Open Routematic Employee", secondary = true) { openRoutematic() }
         }
     }
