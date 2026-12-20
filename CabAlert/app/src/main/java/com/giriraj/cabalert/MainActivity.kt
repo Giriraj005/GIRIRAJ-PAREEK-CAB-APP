@@ -198,6 +198,143 @@ class MainActivity : AppCompatActivity() {
         addCard("WHAT WILL APPEAR HERE", "• Active journey and trip status\n• Pickup and drop details\n• Assigned vehicle and driver, when supplied\n• Previous journey history")
     }
 
+
+    private fun renderLocations() {
+        addLabel("PERSONAL PICKUP CONFIGURATION")
+        addHeading("My Places")
+        addParagraph("Home, Routematic configured pickup and actual boarding point are separate saved places. Capture phone GPS only when you are physically at the place.")
+        addLocationEditor("HOME", "home", "Home gate", "26.9726425", "75.7464516")
+        addLocationEditor("ROUTEMATIC PICKUP PIN", "routematic", "Configured Routematic pin", "26.973020", "75.750520")
+        addLocationEditor("ACTUAL CAB BOARDING", "boarding", "Where you actually board", "26.9722573", "75.7511029")
+        addCard("PICKUP SEQUENCE", "Edit the order manually whenever the roster changes. Keep one stop per line in route order. This is your saved preferred sequence, not a live verified Routematic roster.") {
+            val defaults = listOf(
+                "1 | First pickup | 26.980555,75.746079",
+                "2 | Actual boarding point | 26.9722573,75.7511029",
+                "3 | Third pickup | 26.952550,75.737577",
+                "4 | Fourth pickup | 26.949091,75.743525",
+                "5 | Fifth pickup | 26.934391,75.743704",
+                "6 | Sixth pickup | 26.908957,75.776154",
+                "7 | Company | 26.854994,75.806073"
+            ).joinToString("\n")
+            val sequence = EditText(this@MainActivity).apply {
+                setText(prefs.getString(KEY_PICKUP_SEQUENCE, defaults))
+                minLines = 7
+                gravity = Gravity.TOP
+                textSize = 13f
+                hint = "One stop per line"
+                contentDescription = "Editable pickup sequence"
+            }
+            addView(sequence, LinearLayout.LayoutParams(-1, dp(210)))
+            addActionButton("Save pickup order") {
+                val lines = sequence.text.toString().lines().map(String::trim).filter(String::isNotBlank)
+                if (lines.size < 2) sequence.error = "Enter at least two ordered stops"
+                else {
+                    prefs.edit().putString(KEY_PICKUP_SEQUENCE, lines.joinToString("\n")).apply()
+                    toast("Pickup order saved on this device.")
+                }
+            }
+        }
+        addCard("LOCATION SOURCE", "Phone GPS is used only to capture a saved place after you tap the button. It is not cab GPS and is never used to pretend that the vehicle is live-tracked.")
+    }
+
+    private fun addLocationEditor(section: String, key: String, defaultLabel: String, defaultLat: String, defaultLon: String) {
+        val label = EditText(this@MainActivity).apply {
+            setText(prefs.getString("place_${key}_label", defaultLabel))
+            hint = "Place name"
+            setSingleLine(true)
+            contentDescription = "$section label"
+        }
+        val lat = EditText(this@MainActivity).apply {
+            setText(prefs.getString("place_${key}_lat", defaultLat))
+            hint = "Latitude"
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL or android.text.InputType.TYPE_NUMBER_FLAG_SIGNED
+            setSingleLine(true)
+            contentDescription = "$key latitude"
+        }
+        val lon = EditText(this@MainActivity).apply {
+            setText(prefs.getString("place_${key}_lon", defaultLon))
+            hint = "Longitude"
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL or android.text.InputType.TYPE_NUMBER_FLAG_SIGNED
+            setSingleLine(true)
+            contentDescription = "$key longitude"
+        }
+        addCard(section, "Edit coordinates and save each place independently.") {
+            addView(label, LinearLayout.LayoutParams(-1, dp(52)))
+            addView(lat, LinearLayout.LayoutParams(-1, dp(52)))
+            addView(lon, LinearLayout.LayoutParams(-1, dp(52)))
+            addActionButton("Save $section") {
+                val latitude = lat.text.toString().toDoubleOrNull()
+                val longitude = lon.text.toString().toDoubleOrNull()
+                if (latitude == null || latitude !in -90.0..90.0) lat.error = "Enter latitude from -90 to 90"
+                else if (longitude == null || longitude !in -180.0..180.0) lon.error = "Enter longitude from -180 to 180"
+                else {
+                    prefs.edit()
+                        .putString("place_${key}_label", label.text.toString().trim().ifBlank { defaultLabel })
+                        .putString("place_${key}_lat", latitude.toString())
+                        .putString("place_${key}_lon", longitude.toString())
+                        .putString("place_${key}_source", "manual")
+                        .putLong("place_${key}_updated_at", System.currentTimeMillis())
+                        .apply()
+                    toast("$section saved.")
+                }
+            }
+            addActionButton("Capture current phone location", secondary = true) {
+                pendingLocationFields = lat to lon
+                val fine = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                val coarse = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                if (fine || coarse) requestCurrentLocation()
+                else locationPermissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+            }
+            addActionButton("View point on map", secondary = true) {
+                val latitude = lat.text.toString().toDoubleOrNull()
+                val longitude = lon.text.toString().toDoubleOrNull()
+                if (latitude == null || longitude == null) toast("Enter valid coordinates first.")
+                else startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:$latitude,$longitude?q=$latitude,$longitude(${Uri.encode(label.text.toString())})")))
+            }
+            addStatusLine("Saved source", prefs.getString("place_${key}_source", "preset") ?: "preset")
+            val accuracy = prefs.getString("place_${key}_accuracy_m", null)
+            if (accuracy != null) addStatusLine("Last GPS accuracy", "$accuracy metres")
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun requestCurrentLocation() {
+        val fields = pendingLocationFields ?: return
+        val manager = getSystemService(LOCATION_SERVICE) as LocationManager
+        val provider = when {
+            manager.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
+            manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER
+            else -> null
+        }
+        if (provider == null) {
+            toast("Turn on device location, then try again.")
+            return
+        }
+        try {
+            manager.requestSingleUpdate(provider, object : LocationListener {
+                override fun onLocationChanged(location: Location) {
+                    fields.first.setText(location.latitude.toString())
+                    fields.second.setText(location.longitude.toString())
+                    val key = fields.first.contentDescription.toString().substringBefore(" latitude")
+                    prefs.edit()
+                        .putString("place_${key}_source", "phone_gps")
+                        .putString("place_${key}_accuracy_m", location.accuracy.toString())
+                        .putLong("place_${key}_updated_at", location.time)
+                        .apply()
+                    toast("Phone location captured. Review the pin and tap Save.")
+                    pendingLocationFields = null
+                }
+                override fun onProviderEnabled(provider: String) {}
+                override fun onProviderDisabled(provider: String) {}
+                @Deprecated("Deprecated in platform")
+                override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
+            }, mainLooper)
+            toast("Getting a current location fix…")
+        } catch (_: SecurityException) {
+            toast("Location permission was not granted.")
+        }
+    }
+
     private fun renderRoster() {
         addLabel("SHIFT PLANNING")
         addHeading("My Roster")
@@ -446,6 +583,7 @@ class MainActivity : AppCompatActivity() {
         const val DEFAULT_THRESHOLD_MINUTES = 5
         const val PREFS_NAME = "cab_alert_prefs"
         const val KEY_THRESHOLD = "threshold_minutes"
+        const val KEY_PICKUP_SEQUENCE = "pickup_sequence"
         const val KEY_ALERT_SENT = "alert_sent_for_trip"
         const val KEY_LAST_ETA = "last_eta_minutes"
         const val KEY_LAST_ETA_AT = "last_eta_detected_at"
