@@ -173,10 +173,21 @@ class MainActivity : AppCompatActivity() {
             }
             "Last detected ETA: $eta min · $freshness"
         }
-        addCard("CAB ARRIVAL · ROUTEMATIC ETA", if (eta < 0) "Waiting for a readable arrival time" else "$eta min") {
-            addStatusLine("Last detected", etaText)
-            addStatusLine("Monitoring", prefs.getString(KEY_MONITOR_STATE, "Waiting for Routematic") ?: "Waiting for Routematic")
+        addCard("CAB ARRIVAL · MANUAL ETA", if (eta < 0) "Enter the ETA currently shown in Routematic Employee" else "$eta min") {
+            addStatusLine("Last update", etaText)
+            addStatusLine("Monitoring", "Manual mode · Update this value when Routematic ETA changes")
             addStatusLine("Alert stages", "15 → 5 → 3 → 1 minutes")
+            val etaInput = EditText(this@MainActivity).apply {
+                hint = "Routematic ETA in minutes"
+                inputType = android.text.InputType.TYPE_CLASS_NUMBER
+                setSingleLine(true)
+            }
+            addView(etaInput, LinearLayout.LayoutParams(-1, dp(52)))
+            addActionButton("Update ETA and check alert") {
+                val minutes = etaInput.text.toString().toIntOrNull()
+                if (minutes == null || minutes !in 0..240) etaInput.error = "Enter ETA from 0 to 240 minutes"
+                else saveManualEta(minutes)
+            }
         }
         addCard("ARRIVAL MONITORING", etaText + "\n" + (prefs.getString(KEY_MONITOR_STATE, "Monitoring is waiting for Routematic") ?: "Monitoring is waiting for Routematic")) {
             addStatusLine("Alert stages", "15 → 5 → 3 → 1 minutes")
