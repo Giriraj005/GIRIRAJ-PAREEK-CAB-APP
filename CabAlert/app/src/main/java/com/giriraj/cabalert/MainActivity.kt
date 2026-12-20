@@ -7,6 +7,10 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -34,6 +38,15 @@ class MainActivity : AppCompatActivity() {
     private lateinit var pageBody: LinearLayout
     private var selectedPage = "home"
     private var darkModeEnabled = false
+    private var pendingLocationFields: Pair<EditText, EditText>? = null
+
+    private val locationPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+            if (grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+                grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+            ) requestCurrentLocation()
+            else toast("Location permission is needed only when you capture a saved place.")
+        }
 
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -100,6 +113,7 @@ class MainActivity : AppCompatActivity() {
         listOf(
             "home" to "⌂\nHome",
             "trips" to "▣\nTrips",
+            "locations" to "⌖\nPlaces",
             "roster" to "▦\nRoster",
             "alerts" to "♧\nAlerts",
             "settings" to "⚙\nSettings"
@@ -130,6 +144,7 @@ class MainActivity : AppCompatActivity() {
         when (selectedPage) {
             "home" -> renderHome()
             "trips" -> renderTrips()
+            "locations" -> renderLocations()
             "roster" -> renderRoster()
             "alerts" -> renderAlerts()
             else -> renderSettings()
@@ -156,7 +171,7 @@ class MainActivity : AppCompatActivity() {
             "Last detected ETA: $eta min · $freshness"
         }
         addCard("ARRIVAL MONITORING", etaText + "\n" + (prefs.getString(KEY_MONITOR_STATE, "Monitoring is waiting for Routematic") ?: "Monitoring is waiting for Routematic")) {
-            addStatusLine("First alert threshold", "${prefs.getInt(KEY_THRESHOLD, DEFAULT_THRESHOLD_MINUTES)} minutes")
+            addStatusLine("Alert stages", "15 → 5 → 3 → 1 minutes")
             addStatusLine("Alert this trip", if (prefs.getBoolean(KEY_ALERT_SENT, false)) "Already sent" else "Not sent")
         }
         val monitoringSummary = "Accessibility: ${if (isAccessibilityServiceEnabled()) "Enabled" else "Needs setup"}" +
@@ -204,7 +219,7 @@ class MainActivity : AppCompatActivity() {
             "Last captured ETA: $eta minutes at $time · $freshness."
         }
         addCard("CURRENT TRIP ALERT", if (sent) "Approaching alert has already been sent for this trip session.\n$last" else "No approaching alert has been sent in this trip session.\n$last")
-        addCard("ALERT RULES", "First alert: ${prefs.getInt(KEY_THRESHOLD, DEFAULT_THRESHOLD_MINUTES)} minutes or less.\nDuplicate protection: one alert per current session.\nGPS proximity: unavailable until an authorized vehicle feed is connected.")
+        addCard("ALERT RULES", "Staged alerts: 15 → 5 → 3 → 1 minutes.\nEach stage is sent once per trip session. If monitoring starts late, only the most urgent due stage is sent.\nGPS proximity: unavailable until an authorized vehicle feed is connected.")
         val history = try {
             JSONArray(prefs.getString(KEY_ALERT_HISTORY, "[]") ?: "[]")
         } catch (_: Exception) {
@@ -224,7 +239,8 @@ class MainActivity : AppCompatActivity() {
         }
         pageBody.addActionButton("Reset alert state for next trip", secondary = true) {
             prefs.edit().putBoolean(KEY_ALERT_SENT, false)
-                .putString(KEY_MONITOR_STATE, "Alert state manually reset · Ready for next trip").apply()
+                .putString("sent_alert_stages", "")
+                .putString(KEY_MONITOR_STATE, "Alert stages manually reset · Ready for next trip").apply()
             toast("Alert state reset.")
             renderPage()
         }
@@ -247,25 +263,11 @@ class MainActivity : AppCompatActivity() {
             }
             addView(toggle, LinearLayout.LayoutParams(-1, dp(48)))
         }
-        addCard("FIRST APPROACHING ALERT", "Default is 5 minutes. Choose when Cab Alert should notify you.") {
-            val input = EditText(this@MainActivity).apply {
-                inputType = android.text.InputType.TYPE_CLASS_NUMBER
-                setSingleLine(true)
-                setText(prefs.getInt(KEY_THRESHOLD, DEFAULT_THRESHOLD_MINUTES).toString())
-                hint = "Minutes (1–60)"
-                contentDescription = "First alert threshold in minutes"
-            }
-            addView(input, LinearLayout.LayoutParams(-1, dp(54)))
-            addActionButton("Save threshold") {
-                val value = input.text.toString().toIntOrNull()
-                if (value == null || value !in 1..60) {
-                    input.error = "Enter a value from 1 to 60"
-                } else {
-                    prefs.edit().putInt(KEY_THRESHOLD, value).apply()
-                    toast("First alert set to $value minutes.")
-                    renderPage()
-                }
-            }
+        addCard("STAGED ARRIVAL ALERTS", "Your alert schedule is 15 minutes first, then 5, 3 and 1 minute before the displayed arrival. Each stage is protected against duplicates. If monitoring starts late, only the most urgent due stage is sent.") {
+            addStatusLine("15 minutes", "First heads-up")
+            addStatusLine("5 minutes", "Get ready")
+            addStatusLine("3 minutes", "Cab close")
+            addStatusLine("1 minute", "Boarding soon")
         }
         val readiness = "Accessibility monitoring: ${if (isAccessibilityServiceEnabled()) "Enabled" else "Needs setup"}" +
             "\nRoutematic Employee: ${if (isRoutematicInstalled()) "Installed" else "Not detected"}" +
