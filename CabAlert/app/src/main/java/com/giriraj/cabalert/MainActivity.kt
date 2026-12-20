@@ -61,6 +61,10 @@ class MainActivity : AppCompatActivity() {
         setContentView(buildShell())
         requestNotificationPermissionIfNeeded()
         renderPage()
+        CabAlertCloudSync.syncFromCloud(this) { success, message ->
+            if (success) runOnUiThread { renderPage() }
+            else prefs.edit().putString(CabAlertCloudSync.KEY_STATUS, message).apply()
+        }
     }
 
     override fun onResume() {
@@ -230,6 +234,7 @@ class MainActivity : AppCompatActivity() {
                 if (lines.size < 2) sequence.error = "Enter at least two ordered stops"
                 else {
                     prefs.edit().putString(KEY_PICKUP_SEQUENCE, lines.joinToString("\n")).apply()
+                    CabAlertCloudSync.savePickupSequence(this@MainActivity, lines) { _, message -> runOnUiThread { toast(message) } }
                     toast("Pickup order saved on this device.")
                 }
             }
@@ -268,14 +273,17 @@ class MainActivity : AppCompatActivity() {
                 if (latitude == null || latitude !in -90.0..90.0) lat.error = "Enter latitude from -90 to 90"
                 else if (longitude == null || longitude !in -180.0..180.0) lon.error = "Enter longitude from -180 to 180"
                 else {
+                    val placeLabel = label.text.toString().trim().ifBlank { defaultLabel }
+                    val source = prefs.getString("place_${key}_source", "manual") ?: "manual"
+                    val accuracy = prefs.getString("place_${key}_accuracy_m", null)?.toDoubleOrNull()
                     prefs.edit()
-                        .putString("place_${key}_label", label.text.toString().trim().ifBlank { defaultLabel })
+                        .putString("place_${key}_label", placeLabel)
                         .putString("place_${key}_lat", latitude.toString())
                         .putString("place_${key}_lon", longitude.toString())
-                        .putString("place_${key}_source", "manual")
                         .putLong("place_${key}_updated_at", System.currentTimeMillis())
                         .apply()
-                    toast("$section saved.")
+                    CabAlertCloudSync.saveLocation(this@MainActivity, key, placeLabel, latitude, longitude, source, accuracy) { _, message -> runOnUiThread { toast(message) } }
+                    toast("$section saved locally.")
                 }
             }
             addActionButton("Capture current phone location", secondary = true) {
@@ -410,6 +418,7 @@ class MainActivity : AppCompatActivity() {
             "\nRoutematic Employee: ${if (isRoutematicInstalled()) "Installed" else "Not detected"}" +
             "\nNotifications: ${if (notificationsEnabled()) "Allowed" else "Blocked"}"
         addCard("DEVICE READINESS", readiness)
+        addCard("CLOUD SYNC", prefs.getString(CabAlertCloudSync.KEY_STATUS, "Waiting for Firebase sync") ?: "Waiting for Firebase sync")
         pageBody.addActionButton("Open Accessibility settings") { openAccessibilitySettings() }
         if (!notificationsEnabled()) pageBody.addActionButton("Enable notifications") { requestNotificationPermissionIfNeeded() }
         val signedInEmail = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.email ?: "Signed in"
