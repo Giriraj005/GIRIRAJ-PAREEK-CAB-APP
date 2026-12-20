@@ -1,37 +1,73 @@
 # Cab Alert — Product Requirements
 
-## Confirmed product decisions
-- Target app: Routematic Employee (`com.routematic.employee`).
-- Detection must use both ETA and GPS proximity when reliable, authorized data is available.
-- First approaching-alert threshold: 5 minutes.
-- Accessibility ETA parsing remains the fallback when a supported tracking integration is unavailable.
-- Prevent duplicate alerts for the same trip and alert stage.
-- Detect stale GPS timestamps; never present old coordinates as live.
-- Support multiple pickup stops and trip-specific state only when the source exposes those fields.
+## Confirmed product decisions (2026-12-20)
 
-## Detection behaviour
-1. Prefer an authorized source for vehicle coordinates, pickup coordinates, trip identity, route and ETA.
-2. Independently parse visible ETA from Routematic Employee using the employee-enabled Android accessibility service.
-3. Normalize signals with timestamps and source-quality indicators.
-4. Trigger the first approaching alert when a reliable ETA reaches 5 minutes or the vehicle crosses a configured proximity boundary.
-5. Deduplicate the same trip and alert stage.
-6. If signals disagree, show source freshness and avoid presenting uncertain values as live truth.
-7. If GPS/API access is unavailable, continue with UI ETA detection and clearly disclose that distance detection is unavailable.
+### Account and data
+- Use Firebase Authentication with email + password for registration and login.
+- Include email verification and password reset.
+- Store each user's Cab Alert profile and settings in user-scoped Firestore documents.
+- Reuse the user's existing Apni Library Firebase project only after its project ID, enabled Authentication providers, Firestore database, and current security rules are verified. No direct Firebase Console access is currently confirmed.
+- Keep Cab Alert collections logically separate from Apni Library collections. Do not read or modify purchases, payments, student records, or result-alert data.
+- Never store passwords in Firestore. Enforce ownership with Firebase Auth UID and Firestore security rules.
 
-## Endpoint references supplied for investigation
-These paths are references from static inspection notes, not verified API contracts:
-- `/api/rm/tracking/directions/employee`
-- `/api/getTrackingData`
-- `/api/rm/emob/trip/waypoints/v1`
-- `/api/rm/emob/fixedroute/tripdetail/v1`
+### User-configurable locations
+Each user can create, edit, and delete three independent locations:
+1. Home location.
+2. Routematic configured pickup pin.
+3. Actual cab boarding location.
 
-Before integration, verify the authorized base URL, authentication, request parameters, response schema, freshness semantics, rate limits and permitted use. Never hardcode credentials, reuse private tokens, bypass access controls or automate protected employee actions.
+Location entry methods:
+- Capture current GPS position after permission and user action.
+- Select/move a pin on a map.
+- Enter latitude and longitude manually.
+- Save a human-readable label and coordinates.
+- Validate latitude/longitude and show accuracy/source and last-updated time.
+- Do not assume the Routematic pickup pin is the actual boarding point.
 
-## Validation requirements
-- Verify ETA extraction against actual Employee trip screens.
-- Verify GPS distance against timestamped vehicle coordinates and the correct employee pickup point.
-- Test stale location, network loss, missing ETA, multiple stops, trip changes, service restart and duplicate events.
-- Test notification/accessibility permissions, background behaviour and battery impact on the employee device.
+### Trip and pickup sequence
+- Support multiple pickup stops for each trip.
+- Let the user set/reorder the pickup sequence manually.
+- Attempt automatic sequence detection only from an accessible, authorized and verified trip source.
+- Show the detected sequence and its source/freshness; allow the user to correct it manually.
+- If automatic data is unavailable or ambiguous, require/retain manual sequence and never invent a stop order.
+- Sequence is trip-specific and can change between trips.
+
+### Alerts and detection
+- First approaching alert: 15 minutes before estimated arrival at the user's actual boarding location.
+- Follow-up alert stages: 5 minutes, 3 minutes, and 1 minute; optionally a distinct arrived alert.
+- Deduplicate each alert stage by stable trip ID.
+- Prefer authorized vehicle coordinates associated with the active trip, plus a route-aware ETA to the actual boarding location.
+- Visible Routematic ETA parsing through explicitly enabled Android AccessibilityService may remain a fallback, but must not be misrepresented as ETA to the actual boarding point unless the displayed ETA is known to refer to that point.
+- Combine ETA and GPS proximity only when each source is verified, fresh, accurate, and associated with the same trip and correct stop.
+- Never use employee-phone GPS as a substitute for vehicle GPS.
+- Reject stale, inaccurate, out-of-order or unassociated vehicle samples. Do not display old coordinates as live.
+- If GPS/API access is unavailable, clearly show that live vehicle tracking is unavailable; continue only with a clearly labelled supported ETA fallback.
+
+## Data model proposal
+Use separate top-level collections, each document owned by Firebase Auth UID:
+- `cabAlertUsers/{uid}`: display name, email, createdAt, profileUpdatedAt.
+- `cabAlertSettings/{uid}`: firstAlertMinutes=15, followUpStages=[5,3,1], notification preferences.
+- `cabAlertLocations/{uid}`: home, routematicPickup, actualBoarding objects (label, latitude, longitude, accuracyMeters, source, updatedAt).
+- `cabAlertTrips/{tripId}`: ownerUid, date, status, pickupSequence, source, sourceUpdatedAt, manualOverride.
+- `cabAlertDevices/{deviceId}`: ownerUid, FCM token and device metadata needed for notifications.
+- `cabAlertLogs/{logId}`: ownerUid, tripId, alertStage, eventType, createdAt, delivery status; avoid raw screen text and secrets.
+
+The exact schema and rules must be reconciled with the existing Firebase project before deployment. Do not overwrite existing collections or broad security rules.
+
+## Integration constraints
+- Routematic endpoint paths in older notes are unverified references, not API contracts.
+- Before any integration, verify authorized base URL, authentication, parameters, response schema, freshness semantics, rate limits and permitted use.
+- Never collect Routematic passwords, reuse private session tokens, bypass access controls, or automate protected employee actions.
+- No production vehicle GPS integration until an authorized data contract/source is verified.
+
+## Validation and release
+- Test registration, email verification, login, password reset and sign-out.
+- Test Firestore ownership isolation using two separate test accounts.
+- Test location capture, map pin editing, manual coordinates and invalid coordinates.
+- Test manual stop ordering and automatic detection fallback/override.
+- Test 15, 5, 3, 1 minute alert stages, duplicate suppression, trip change and service restart.
+- Test stale GPS, missing ETA, network loss, notification permission, battery saver and device-specific background behaviour.
+- Validate with real employee-device Routematic trips; sample data must be labelled as sample.
 
 ## Scope boundary
-Cab Alert is a personal notification companion. Booking, cancellation, employee check-in/check-out, Safe Drop and Silent Panic remain in the official transport app unless separately authorized and explicitly confirmed.
+Cab Alert is an employee-side notification companion. It does not replace Routematic and does not perform booking, cancellation, check-in/check-out, Safe Drop or Silent Panic actions.
