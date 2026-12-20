@@ -273,6 +273,14 @@ class MainActivity : AppCompatActivity() {
         addCard("DEVICE READINESS", readiness)
         pageBody.addActionButton("Open Accessibility settings") { openAccessibilitySettings() }
         if (!notificationsEnabled()) pageBody.addActionButton("Enable notifications") { requestNotificationPermissionIfNeeded() }
+        val signedInEmail = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.email ?: "Signed in"
+        addCard("CAB ALERT ACCOUNT", signedInEmail) {
+            addActionButton("Sign out", secondary = true) {
+                com.google.firebase.auth.FirebaseAuth.getInstance().signOut()
+                startActivity(Intent(this@MainActivity, AuthActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+                finish()
+            }
+        }
         addCard("PRIVACY", "Visible ETA text is processed locally on this device. Cab Alert does not need your Routematic password. Live GPS remains disabled until a permitted vehicle-location source is verified.")
     }
 
